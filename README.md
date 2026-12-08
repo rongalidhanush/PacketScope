@@ -153,10 +153,10 @@ Python environments, caches, and benchmark CSVs are excluded from Git. The gener
 
 | Member | Registration number | GitHub |
 | --- | --- | --- |
-| Dhanush Naidu | `BL.SC.U4AIE25241` | [rongalidhanush](https://github.com/rongalidhanush) |
-| Phanindra Varma | `BL.SC.U4AIE25254` | [vadlamuriphanivarma-debug](https://github.com/vadlamuriphanivarma-debug) |
-| Jashmitha Narvala | `BL.SC.U4AIE25229` | [jashureddy22-rgb](https://github.com/jashureddy22-rgb) |
-| Keerthan Reddy | `BL.SC.U4AIE25208` | [Keerthan-Reddy-C](https://github.com/Keerthan-Reddy-C) |
+| Dhanush Naidu R| `BL.SC.U4AIE25241` | [rongalidhanush](https://github.com/rongalidhanush) |
+| Phanindra Varma V| `BL.SC.U4AIE25254` | [vadlamuriphanivarma-debug](https://github.com/vadlamuriphanivarma-debug) |
+| Jashmitha Narvala N| `BL.SC.U4AIE25229` | [jashureddy22-rgb](https://github.com/jashureddy22-rgb) |
+| Keerthan Reddy C| `BL.SC.U4AIE25208` | [Keerthan-Reddy-C](https://github.com/Keerthan-Reddy-C) |
 
 ## Scope and responsible use
 
