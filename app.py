@@ -415,15 +415,32 @@ def _live_interface_list() -> list[dict[str, str]]:
         from scapy.all import get_if_list
     except ImportError as exc:
         raise RuntimeError("Install the project requirements before using live capture.") from exc
-    available = set(get_if_list())
+    available = list(get_if_list())
     try:
         from scapy.arch.windows import get_windows_if_list
-        rows = [item for item in get_windows_if_list() if item.get("name") in available]
-        interfaces = [{"name": item["name"], "label": item.get("description") or item["name"]} for item in rows]
+        windows_rows = get_windows_if_list()
+        interfaces = []
+        for capture_name in available:
+            # Scapy uses an Npcap GUID as the capture name; Windows reports
+            # the friendly adapter name and description separately.
+            row = next((item for item in windows_rows
+                        if item.get("guid")
+                        and str(item["guid"]).strip("{}").casefold() in capture_name.casefold()), None)
+            if row:
+                label = row.get("name") or capture_name
+                description = row.get("description")
+                if description and description != label:
+                    label = f"{label} — {description}"
+            elif "npf_loopback" in capture_name.casefold():
+                label = "Npcap Loopback (this computer only)"
+            else:
+                label = capture_name
+            interfaces.append({"name": capture_name, "label": label})
     except (ImportError, OSError):
         interfaces = [{"name": name, "label": name} for name in sorted(available)]
     if not interfaces:
-        interfaces = [{"name": name, "label": name} for name in sorted(available)]
+        interfaces = [{"name": name, "label": name} for name in available]
+    interfaces.sort(key=lambda item: item["label"].casefold())
     return interfaces
 
 

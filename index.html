@@ -623,7 +623,7 @@
                 select.replaceChildren(new Option('Choose this device’s adapter…', ''));
                 (data.interfaces || []).forEach(item => select.add(new Option(item.label, item.name)));
                 status.textContent = data.interfaces?.length
-                    ? 'Select your own laptop adapter and start a short, non-promiscuous capture. This does not show the whole college network.'
+                    ? 'Choose Wi-Fi if this laptop is connected wirelessly, or Ethernet if it is wired. Avoid Loopback for internet traffic. Generate normal traffic while the short capture runs; this does not show the whole college network.'
                     : 'No capture-capable interfaces were found. Check Npcap and refresh.';
                 button.disabled = !data.interfaces?.length;
             } catch (error) {
@@ -662,7 +662,7 @@
                 await renderCaptureResult(result, `Live capture · ${label}`);
                 status.textContent = `Capture complete: ${result.capture?.packet_count || 0} packets analyzed from ${label}. Only packet headers were kept for analysis; no capture file was saved.`;
             } catch (error) {
-                status.textContent = `Live capture could not complete: ${error.message}. Check that Npcap is installed, this adapter is available, and capture permission is enabled.`;
+                status.textContent = `Live capture could not complete: ${error.message}`;
                 document.getElementById('capture-message').textContent = status.textContent;
             } finally {
                 liveCaptureBusy = false;
@@ -1007,7 +1007,13 @@
         async function fetchJson(url, options) {
             const response = await fetch(url, options);
             if (!response.ok) {
-                throw new Error(`Request failed with status ${response.status}`);
+                let message = `Request failed with status ${response.status}`;
+                try {
+                    const body = await response.json();
+                    if (typeof body.detail === 'string') message = body.detail;
+                    else if (body.detail) message = JSON.stringify(body.detail);
+                } catch (_) {}
+                throw new Error(message);
             }
             return response.json();
         }
