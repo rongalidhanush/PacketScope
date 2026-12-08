@@ -2,7 +2,7 @@
 
 **Wireshark-based network traffic analysis with explainable indicators and a benchmark-trained flow classifier.**
 
-PacketScope is a local-first academic project for the **22AIE204 Introduction to Computer Networks** course. It turns an authorized Wireshark capture into protocol summaries, host conversations, packet timelines, heuristic findings, and flow-level machine-learning review scores. You can analyze saved `.pcap`/`.pcapng` files, use included synthetic examples, or capture a short sample from your own computer through the local API.
+PacketScope is a local-first academic project for the **22AIE204 Introduction to Computer Networks** course. It turns an authorized Wireshark capture into protocol summaries, host conversations, packet timelines, heuristic findings, and flow-level machine-learning review scores. You can analyze saved `.pcap`/`.pcapng` files, use the provided synthetic examples, or capture a short sample from your own computer through the local API.
 
 > **Academic prototype:** model outputs are review leads, not confirmed attacks or calibrated real-world probabilities. The model was evaluated on UNSW-NB15, not on campus traffic.
 
@@ -68,7 +68,7 @@ flowchart LR
     F --> G
 ```
 
-The browser dashboard is served locally. The FastAPI service parses uploaded capture bytes in memory and does not save the original PCAP. PacketScope does not inspect application payloads or decrypt traffic. Audit records are also held in memory and clear when the API restarts.
+The dashboard for the browser is supplied locally. The original PCAP is not saved by the FastAPI service; instead, it parses uploaded capture bytes in memory. PacketScope does not decrypt communications or examine application payloads. Additionally, audit records are stored in memory and become clear upon API restarts.
 
 ### Local live capture notes
 
