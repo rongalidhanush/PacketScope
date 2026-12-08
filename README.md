@@ -6,7 +6,7 @@ PacketScope is a local-first academic project for the **22AIE204 Introduction to
 
 > **Academic prototype:** model outputs are review leads, not confirmed attacks or calibrated real-world probabilities. The model was evaluated on UNSW-NB15, not on campus traffic.
 
-## What it does
+## What it does 
 
 - Reads packet headers from Wireshark `.pcap` and `.pcapng` files and summarizes protocols, hosts, bidirectional conversations, packet counts, bytes, and timing.
 - Shows an adaptive packet-count timeline and a line graph of flow-model scores when eligible inter-host flows are present.
@@ -160,7 +160,7 @@ Python environments, caches, and benchmark CSVs are excluded from Git. The gener
 
 ## Scope and responsible use
 
-- Analyze only captures you are authorized to use. Do not capture other people's traffic without permission.
+- Only analyze network captures you have permission to access, and avoid capturing others’ network traffic without their consent.
 - PacketScope is an academic triage prototype, not a production security product. It does not block traffic, prove attacks, predict future attack stages, inspect payloads, or decrypt encrypted sessions.
 - The model classifies observed eligible flows; it is not trained on this project's demo captures or on campus traffic.
 - Loopback and same-address flows are summarized but excluded from model scoring.
