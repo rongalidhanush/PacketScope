@@ -123,3 +123,23 @@ packets += tcp_session("203.0.113.40", "198.51.100.20", 49302, 110, .9)
 packets += udp_exchange("192.0.2.10", "198.51.100.53", 55100, 53, 1.2)
 packets += ping("203.0.113.40", "192.0.2.20", 1.5, 3)
 save("10-multiple-host-pairs.pcapng", packets)
+
+# 11 — Routine ICMP echo checks. No SYN sweep, SYN burst, or high-rate pattern.
+packets = ping("192.0.2.10", "198.51.100.20", 0, count=8)
+save("11-routine-icmp-one-pair.pcapng", packets)
+
+# 12 — Low-volume routine pings across three host pairs.
+packets = []
+packets += ping("192.0.2.10", "198.51.100.20", 0, count=4)
+packets += ping("192.0.2.20", "198.51.100.53", 2, count=4)
+packets += ping("203.0.113.30", "203.0.113.40", 4, count=4)
+save("12-routine-icmp-three-pairs.pcapng", packets)
+
+# 13 — Spaced health-check pings across five host pairs.
+packets = []
+packets += ping("192.0.2.10", "198.51.100.20", 0, count=8)
+packets += ping("192.0.2.20", "198.51.100.53", 4, count=8)
+packets += ping("203.0.113.30", "203.0.113.40", 8, count=8)
+packets += ping("192.0.2.10", "198.51.100.53", 12, count=8)
+packets += ping("192.0.2.20", "203.0.113.30", 16, count=8)
+save("13-routine-icmp-five-pairs.pcapng", packets)

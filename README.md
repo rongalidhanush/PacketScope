@@ -53,7 +53,7 @@ Open [http://127.0.0.1:8080](http://127.0.0.1:8080). The interactive API documen
 5. For a no-flow-scoring example, load `demo/captures/08-loopback-only-unscored.pcapng`; the packet and protocol summaries still work.
 6. Open `demo/CN_Demo_LAN.pkt` separately in Cisco Packet Tracer to discuss the topology. PacketScope does not import `.pkt` files.
 
-The demo captures are generated examples using documentation-only IP addresses. They do not contain recordings of a real person, campus network, or attack. See [`demo/README.md`](demo/README.md) for the complete scenario list.
+The demo captures are generated examples using documentation-only IP addresses. They do not contain recordings of a real person, campus network, or attack. To manually load the three routine examples, use **Captures → Analyze capture** and browse to `demo/captures/11`–`13`; they are kept out of the Guided demo dropdown. See [`demo/README.md`](demo/README.md) for the complete scenario list.
 
 ## How the system is organized
 
