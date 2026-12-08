@@ -2,7 +2,7 @@
 
 **Wireshark-based network traffic analysis with explainable indicators and a benchmark-trained flow classifier.**
 
-PacketScope is a local-first academic project for the **22AIE204 Introduction to Computer Networks** course. It turns an authorized Wireshark capture into protocol summaries, host conversations, packet timelines, heuristic findings, and flow-level machine-learning review scores. You can analyze saved `.pcap`/`.pcapng` files, use included synthetic examples, or capture a short sample from your own computer through the local API.
+PacketScope is a local-first academic project for the **22AIE204 Introduction to Computer Networks** course. It turns an authorized Wireshark capture into protocol summaries, host conversations, packet timelines, heuristic findings, and flow-level machine-learning review scores. You can analyze saved `.pcap`/`.pcapng` files, use the provided synthetic examples, or capture a short sample from your own computer through the local API.
 
 > **Academic prototype:** model outputs are review leads, not confirmed attacks or calibrated real-world probabilities. The model was evaluated on UNSW-NB15, not on campus traffic.
 
