@@ -1,0 +1,117 @@
+{
+  "model_name": "PacketScope Flow Classifier",
+  "model_type": "Histogram Gradient Boosting binary flow classifier",
+  "model_version": "1.0.0",
+  "scikit_learn_version": "1.9.1",
+  "threshold": 0.5,
+  "features": [
+    "dur",
+    "spkts",
+    "dpkts",
+    "sbytes",
+    "dbytes",
+    "rate",
+    "sttl",
+    "dttl",
+    "sload",
+    "dload",
+    "proto",
+    "service",
+    "state"
+  ],
+  "feature_names": [
+    "dur",
+    "spkts",
+    "dpkts",
+    "sbytes",
+    "dbytes",
+    "rate",
+    "sttl",
+    "dttl",
+    "sload",
+    "dload",
+    "proto",
+    "service",
+    "state"
+  ],
+  "categorical_features": [
+    "proto",
+    "service",
+    "state"
+  ],
+  "numeric_features": [
+    "dur",
+    "spkts",
+    "dpkts",
+    "sbytes",
+    "dbytes",
+    "rate",
+    "sttl",
+    "dttl",
+    "sload",
+    "dload"
+  ],
+  "target": {
+    "0": "benign",
+    "1": "attack"
+  },
+  "dataset": "UNSW-NB15 official train/test partition (third-party mirror, checksum-verified)",
+  "dataset_source": "https://research.unsw.edu.au/projects/unsw-nb15-dataset",
+  "training_partition_rows": 175341,
+  "training_rows": 175341,
+  "testing_rows": 82332,
+  "training_class_counts": {
+    "0": 56000,
+    "1": 119341
+  },
+  "testing_class_counts": {
+    "0": 37000,
+    "1": 45332
+  },
+  "metrics": {
+    "accuracy": 0.911262,
+    "precision_attack": 0.906035,
+    "recall_attack": 0.935895,
+    "f1_attack": 0.920723,
+    "false_positive_rate": 0.118919,
+    "confusion_matrix": {
+      "true_benign": 32600,
+      "false_attack_alert": 4400,
+      "missed_attack": 2906,
+      "detected_attack": 42426
+    },
+    "report": {
+      "benign": {
+        "precision": 0.9181546780825776,
+        "recall": 0.8810810810810811,
+        "f1-score": 0.8992359253027336,
+        "support": 37000.0
+      },
+      "attack": {
+        "precision": 0.9060351087002947,
+        "recall": 0.9358951733874525,
+        "f1-score": 0.9207231059701817,
+        "support": 45332.0
+      },
+      "accuracy": 0.9112617208375844,
+      "macro avg": {
+        "precision": 0.9120948933914361,
+        "recall": 0.9084881272342669,
+        "f1-score": 0.9099795156364576,
+        "support": 82332.0
+      },
+      "weighted avg": {
+        "precision": 0.9114816430629296,
+        "recall": 0.9112617208375844,
+        "f1-score": 0.9110667671870162,
+        "support": 82332.0
+      }
+    }
+  },
+  "threshold_selection": "Fixed at 0.50 before evaluation; it was not tuned on the separate test partition.",
+  "calibration_note": "Probability is a model score; it is not a calibrated real-world attack probability.",
+  "cross_dataset_note": "Training/evaluation records are flow-feature rows from UNSW-NB15. Applying this model to packet-capture-derived features is an approximate cross-domain transfer; validate on locally labeled captures before operational use.",
+  "trained_at_utc": "2026-12-07T14:08:13.177202+00:00",
+  "training_data_sha256": "bec7dd5ec88dc2a0ccc7a07879d338395ed7421750f675fd0339e07dfe0648fa",
+  "testing_data_sha256": "734fe6642edf758f7c94d7d9149426b49d202fe8e7bf0bef47392489c3c0a559"
+}

@@ -1,0 +1,1160 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PacketScope | Network Traffic Monitor</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    },
+                    colors: {
+                        surface: {
+                            950: '#071016',
+                            900: '#0b151c',
+                            850: '#101c24',
+                            800: '#162630',
+                            700: '#243642',
+                        },
+                        signal: {
+                            blue: '#38bdf8',
+                            cyan: '#22d3ee',
+                            green: '#34d399',
+                            amber: '#fbbf24',
+                            red: '#fb7185',
+                        }
+                    },
+                    boxShadow: {
+                        panel: '0 18px 50px rgba(0,0,0,.22)',
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        :root { color-scheme: light; }
+
+        body {
+            min-height: 100vh;
+            background: #f5f8fa;
+            color: #182b3a;
+        }
+
+        .app-panel {
+            background: #fff;
+            border: 1px solid #e1e8ed;
+            box-shadow: 0 2px 8px rgba(24, 43, 58, .035);
+        }
+
+        .subtle-panel {
+            background: #f8fafb;
+            border: 1px solid #e6ecef;
+        }
+
+        .metric-card {
+            background: #fff;
+            border: 1px solid #e3e9ed;
+        }
+
+        .focus-ring:focus-visible {
+            outline: 2px solid #2878ae;
+            outline-offset: 2px;
+        }
+
+        input[type="range"]::-webkit-slider-thumb {
+            appearance: none;
+            width: 18px;
+            height: 18px;
+            border-radius: 999px;
+            background: #38bdf8;
+            border: 3px solid #071016;
+            box-shadow: 0 0 0 1px rgba(56, 189, 248, .5);
+        }
+
+        input[type="range"]::-moz-range-thumb {
+            width: 18px;
+            height: 18px;
+            border-radius: 999px;
+            background: #38bdf8;
+            border: 3px solid #071016;
+            box-shadow: 0 0 0 1px rgba(56, 189, 248, .5);
+        }
+
+        /* Calm, light dashboard surfaces */
+        .app-panel { border-radius: 12px; background: #fff; border-color: #e1e8ed; }
+        .subtle-panel { border-radius: 9px; background: #f8fafb; border-color: #e6ecef; }
+        .metric-card { border-radius: 9px; background: #fff; border-color: #e3e9ed; }
+        .app-header { background: rgba(255,255,255,.96); border-color: #e1e8ed; box-shadow: 0 1px 4px rgba(24,43,58,.035); }
+        .app-header .text-slate-50, .app-header .text-slate-100, .app-header .text-slate-200 { color: #182b3a; }
+        .app-header .text-slate-300, .app-header .text-slate-400 { color: #687987; }
+        .app-header .text-sky-300, .app-header .text-sky-200 { color: #2878ae; }
+        .app-header .bg-surface-950\/92 { background: rgba(255,255,255,.96); }
+        body .text-white, body .text-slate-50, body .text-slate-100 { color: #182b3a; }
+        body .text-slate-200, body .text-slate-300 { color: #3f5361; }
+        body .text-slate-400, body .text-slate-500 { color: #687987; }
+        body .text-sky-300, body .text-sky-200 { color: #2878ae; }
+        body .text-violet-100, body .text-violet-200 { color: #6655a0; }
+        body .text-amber-100\/80 { color: #80571d; }
+        body .text-emerald-100, body .text-emerald-200, body .text-emerald-300 { color: #16775f; }
+        body .text-rose-100, body .text-rose-200 { color: #a13e4c; }
+        body .text-amber-200 { color: #8a5a18; }
+        body .bg-sky-400\/10 { background: #edf6fc; }
+        body .bg-emerald-400\/10 { background: #edf7f3; }
+        body .bg-rose-400\/10 { background: #fbf0f1; }
+        body .border-sky-400\/30 { border-color: #cfe4f1; }
+        body .border-emerald-400\/30 { border-color: #cde7dc; }
+        body .border-rose-400\/30 { border-color: #f0d1d5; }
+        body .border-emerald-400\/25 { border-color: #cde7dc; }
+        body .border-sky-400\/25 { border-color: #cfe4f1; }
+        body .bg-surface-950, body .bg-surface-950\/30, body .bg-surface-950\/40, body .bg-surface-950\/50 { background: #f7f9fa; }
+        body .bg-surface-950\/70 { background: rgba(255,255,255,.94); }
+        body .bg-surface-900, body .bg-surface-850 { background: #f7f9fa; }
+        body .bg-surface-800 { background: #eef3f6; }
+        body .border-slate-700, body .border-slate-700\/30, body .border-slate-700\/60, body .border-slate-600, body .border-slate-600\/60 { border-color: #e1e8ed; }
+        body .divide-slate-700\/50 > :not([hidden]) ~ :not([hidden]) { border-color: #e9eef1; }
+        body .hover\:bg-surface-850\/70:hover { background: #f7f9fa; }
+        body .hover\:bg-surface-800:hover { background: #eef3f6; }
+        body .bg-violet-400\/10 { background: #f4f1fb; }
+        body .border-violet-400\/40 { border-color: #d9d0ef; }
+        body .hover\:border-violet-300:hover { border-color: #aa9bd4; }
+        body input[type="file"] { color: #3f5361; }
+        body input[type="file"]::file-selector-button { background: #eef3f6; color: #243845; }
+        body #capture-file { background: #f8fafb; }
+        body #telemetryChart { color: #687987; }
+        body footer { border-color: #e1e8ed; color: #687987; }
+        body footer a { color: #2878ae; }
+        .about-member { border: 1px solid #e3e9ed; background: #fff; border-radius: 9px; }
+        .about-member dt { color: #687987; }
+        .about-member dd { color: #182b3a; }
+        .about-github { color: #2878ae; }
+        .workspace { display:grid; grid-template-columns:210px minmax(0,1fr); gap:22px; max-width:1500px; margin:0 auto; padding:20px 24px 30px; }
+        .workspace-sidebar { position:sticky; top:82px; align-self:start; padding-right:14px; }
+        .workspace-sidebar nav { display:grid; gap:4px; }
+        .workspace-nav-item { display:flex; align-items:center; gap:11px; width:100%; padding:10px 12px; border:0; background:transparent; color:#526472; text-align:left; font-size:13px; font-weight:500; transition:background .15s,color .15s; }
+        .workspace-nav-item:hover { background:#f4f7f9; color:#243845; }
+        .workspace-nav-item[aria-current="page"] { background:#edf6fc; color:#17699f; font-weight:650; }
+        .workspace-nav-item i { width:17px; height:17px; flex:0 0 17px; }
+        .workspace-sidebar-note { margin:20px 11px 0; padding-top:14px; border-top:1px solid #e7edf0; color:#687987; font-size:11px; line-height:1.6; }
+        .workspace-main { display:flex; min-width:0; flex-direction:column; gap:16px; }
+        .workspace-heading { padding:2px 2px 0; }
+        .workspace-heading h2 { font-size:22px; line-height:1.25; font-weight:650; letter-spacing:-.025em; color:#182b3a; }
+        .workspace-heading p { margin-top:5px; font-size:13px; color:#687987; }
+        .workspace-main > [data-view-panel][hidden] { display:none !important; }
+        .download-card { border:1px solid #e3e9ed; background:#fff; border-radius:9px; }
+        @media(max-width:820px) { .workspace { grid-template-columns:1fr; gap:14px; padding:14px 16px 24px; } .workspace-sidebar { position:static; padding:0 0 10px; border-bottom:1px solid #e1e8ed; } .workspace-sidebar nav { grid-template-columns:repeat(3,minmax(0,1fr)); } .workspace-nav-item { justify-content:center; padding:10px 6px; } .workspace-sidebar-note { display:none; } }
+        @media(max-width:480px) { .workspace-sidebar nav { grid-template-columns:repeat(2,minmax(0,1fr)); } .workspace-nav-item { justify-content:flex-start; } }
+        button, input, select { border-radius: 9px !important; }
+        section, aside { scroll-margin-top: 90px; }
+        @media (max-width: 640px) { h1 { line-height: 1.35; } main { padding-top: 14px; } }
+
+    </style>
+</head>
+<body class="font-sans antialiased">
+    <header class="app-header sticky top-0 z-40 border-b border-slate-700/30 bg-surface-950/92 backdrop-blur">
+        <div class="mx-auto flex max-w-[1500px] flex-wrap items-center justify-between gap-4 px-4 py-3 sm:px-6">
+            <div class="flex items-center gap-3">
+                <div class="flex h-11 w-11 shrink-0 items-center justify-center rounded-md border border-sky-400/25 bg-sky-400/10">
+                    <i data-lucide="network" class="h-5 w-5 text-sky-300"></i>
+                </div>
+                <div class="min-w-0">
+                    <div class="flex flex-wrap items-center gap-2">
+                        <span class="rounded border border-slate-600/60 px-2 py-0.5 text-[11px] font-medium uppercase tracking-wide text-slate-300">PacketScope · Network Traffic Lab</span>
+                    </div>
+                    <h1 class="mt-1 text-base font-bold tracking-tight text-slate-50 sm:text-lg">Network Traffic Monitor</h1>
+                </div>
+            </div>
+            <div id="service-status" class="inline-flex items-center gap-2 rounded-md border border-slate-700 bg-surface-900 px-3 py-2 font-mono text-xs text-slate-300">
+                <span class="h-2 w-2 rounded-full bg-slate-500"></span>
+                API: checking
+            </div>
+        </div>
+    </header>
+
+    <div class="workspace">
+        <aside class="workspace-sidebar" aria-label="Workspace navigation">
+            <nav>
+                <button type="button" class="workspace-nav-item" data-view-target="overview" aria-current="page" onclick="showView('overview')"><i data-lucide="layout-dashboard" aria-hidden="true"></i><span>Overview</span></button>
+                <button type="button" class="workspace-nav-item" data-view-target="captures" onclick="showView('captures')"><i data-lucide="file-search" aria-hidden="true"></i><span>Captures</span></button>
+                <button type="button" class="workspace-nav-item" data-view-target="ai" onclick="showView('ai')"><i data-lucide="brain-circuit" aria-hidden="true"></i><span>AI Prediction</span></button>
+                <button type="button" class="workspace-nav-item" data-view-target="audit" onclick="showView('audit')"><i data-lucide="database" aria-hidden="true"></i><span>Audit</span></button>
+                <button type="button" class="workspace-nav-item" data-view-target="downloads" onclick="showView('downloads')"><i data-lucide="download" aria-hidden="true"></i><span>Downloads</span></button>
+                <button type="button" class="workspace-nav-item" data-view-target="about" onclick="showView('about')"><i data-lucide="users-round" aria-hidden="true"></i><span>About</span></button>
+            </nav>
+            <p class="workspace-sidebar-note">Local Wireshark capture analysis<br>Benchmark model · analyst review</p>
+        </aside>
+
+        <main id="app-main" class="workspace-main">
+            <div class="workspace-heading"><h2 id="view-title">Overview</h2><p id="view-description">A compact summary of the latest capture and system status.</p></div>
+
+        <section id="view-overview" data-view-panel="overview" class="app-view app-panel min-w-0 rounded-md p-5">
+            <div class="grid gap-5 lg:grid-cols-[minmax(0,1fr)_300px]">
+                <div>
+                    <div class="flex flex-wrap gap-2">
+                        <span class="inline-flex items-center gap-1.5 rounded border border-emerald-400/25 bg-emerald-400/10 px-2.5 py-1 text-xs font-semibold text-emerald-200">
+                            <i data-lucide="shield-check" class="h-3.5 w-3.5"></i>
+                            Computer Networks · AI Engineering
+                        </span>
+                        <span class="rounded bg-surface-850 px-2.5 py-1 text-xs font-medium text-slate-400">Wireshark traffic analysis</span>
+                        <span class="rounded bg-surface-850 px-2.5 py-1 text-xs font-medium text-slate-400">Wireshark · IP · TCP · UDP</span>
+                    </div>
+                    <h2 class="mt-4 max-w-4xl text-2xl font-bold tracking-tight text-white sm:text-3xl">Network traffic overview</h2>
+                    <p class="mt-3 max-w-5xl text-sm leading-6 text-slate-300">
+                        Analyze Wireshark captures with packet-header summaries, transparent indicators, and a benchmark-trained flow classifier. Model output is for academic triage and needs analyst review.
+                    </p>
+                </div>
+
+                <div class="subtle-panel rounded-md p-4">
+                    <div class="text-xs font-semibold uppercase tracking-wide text-slate-400">Backend Contract</div>
+                    <dl class="mt-3 space-y-3 text-sm">
+                        <div class="flex items-center justify-between gap-3">
+                            <dt class="text-slate-400">Service</dt>
+                            <dd id="service-version" class="font-mono text-slate-100">FastAPI</dd>
+                        </div>
+                        <div class="flex items-center justify-between gap-3">
+                            <dt class="text-slate-400">Health</dt>
+                            <dd id="service-health" class="font-mono text-slate-100">Checking</dd>
+                        </div>
+                        <div class="flex items-center justify-between gap-3">
+                            <dt class="text-slate-400">Endpoint</dt>
+                            <dd class="font-mono text-sky-200">:8000</dd>
+                        </div>
+                    </dl>
+                </div>
+            </div>
+        </section>
+
+        <section id="view-captures" data-view-panel="captures" class="app-view app-panel min-w-0 rounded-md p-5" aria-labelledby="capture-heading" hidden>
+            <div class="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+                <div><h2 id="capture-heading" class="flex items-center gap-2 text-lg font-bold text-slate-50"><i data-lucide="file-search" class="h-5 w-5 text-emerald-300"></i>Analyze a Wireshark capture</h2><p class="mt-1 text-sm text-slate-400">Upload an authorized .pcap or .pcapng file. PacketScope reads packet headers and flow metadata locally.</p></div>
+                <span id="capture-model-state" class="rounded border border-slate-700 bg-surface-850 px-3 py-1 font-mono text-xs text-slate-300">MODEL STATUS: CHECKING</span>
+            </div>
+            <div class="mt-4 flex flex-col gap-3 rounded-md border border-slate-700 bg-surface-950/50 p-4 sm:flex-row sm:items-center sm:justify-between">
+                <input id="capture-file" type="file" accept=".pcap,.pcapng" class="block w-full text-sm text-slate-300 file:mr-4 file:rounded-md file:border-0 file:bg-surface-800 file:px-4 file:py-2 file:font-semibold file:text-slate-100">
+                <div class="flex shrink-0 gap-2"><button id="capture-analyze" onclick="analyzeCapture()" class="focus-ring rounded-md bg-emerald-300 px-4 py-2 text-sm font-bold text-surface-950">Analyze capture</button><button id="capture-export" onclick="exportCaptureAudit()" disabled class="focus-ring rounded-md border border-slate-600 px-4 py-2 text-sm font-semibold text-slate-200 disabled:opacity-40">Download analysis</button></div>
+            </div>
+            <article class="subtle-panel mt-4 rounded-md p-4">
+                <div class="flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between"><div><h3 class="font-semibold text-slate-100">Capture from this device</h3><p class="mt-1 max-w-3xl text-sm text-slate-400">Start a short capture on your laptop’s selected adapter, then PacketScope analyzes its headers automatically. It is non-promiscuous and can only see traffic delivered to this device.</p></div><div class="flex flex-col gap-2 sm:flex-row"><select id="live-interface-select" class="min-w-0 rounded-md border border-slate-600 bg-white px-3 py-2 text-sm text-slate-800"><option value="">Loading local interfaces…</option></select><select id="live-duration-select" aria-label="Live capture duration" class="rounded-md border border-slate-600 bg-white px-3 py-2 text-sm text-slate-800"><option value="5">5 seconds</option><option value="10" selected>10 seconds</option><option value="15">15 seconds</option></select><button id="live-refresh-interfaces" type="button" onclick="loadLiveInterfaces()" class="focus-ring rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-slate-700">Refresh</button><button id="live-capture-button" type="button" onclick="startLiveCapture()" disabled class="focus-ring rounded-md bg-sky-600 px-4 py-2 text-sm font-semibold text-white disabled:opacity-40">Start capture</button></div></div>
+                <p id="live-capture-status" class="mt-3 text-xs leading-5 text-slate-500" role="status">Use only on your own device or a network you are authorized to monitor. Live capture needs Npcap on Windows; captured headers are processed in memory and the raw traffic is not saved.</p>
+            </article>
+            <article class="subtle-panel mt-4 rounded-md p-4">
+                <div class="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+                    <div><h3 class="font-semibold text-slate-100">Guided demo</h3><p class="mt-1 max-w-2xl text-sm text-slate-400">Load a bundled synthetic capture and see which protocol or traffic pattern it demonstrates. These files are generated lab examples, not real network recordings.</p></div>
+                    <div class="w-full sm:max-w-xl"><select id="demo-capture-select" class="w-full min-w-0 rounded-md border border-slate-600 bg-white px-3 py-2 text-sm text-slate-800" onchange="updateDemoDescription(); loadDemoCapture()"><option value="" selected disabled>Choose a demo scenario…</option><option value="00-comprehensive-multihost-demo.pcapng">Comprehensive · mixed traffic + findings</option><option value="01-web-and-dns-baseline.pcapng">Web + DNS baseline</option><option value="02-udp-dns-ntp-dhcp.pcapng">UDP services · DNS, NTP, DHCP</option><option value="03-icmp-ping-roundtrips.pcapng">ICMP ping round trips</option><option value="04-tcp-port-sweep-review.pcapng">TCP port sweep heuristic</option><option value="05-high-rate-udp-review.pcapng">High-rate UDP heuristic</option><option value="06-repeated-syn-burst-review.pcapng">Repeated TCP SYN heuristic</option><option value="07-mixed-protocol-multihost.pcapng">Mixed protocols · multiple hosts</option><option value="08-loopback-only-unscored.pcapng">Loopback · no eligible model flows</option><option value="09-short-one-way-requests.pcapng">Short one-way requests</option><option value="10-multiple-host-pairs.pcapng">Multiple host pairs</option></select></div>
+                </div>
+                <p id="demo-capture-description" class="mt-3 text-xs leading-5 text-slate-400" role="status">Select a scenario to see what it demonstrates.</p>
+                <p id="demo-load-status" class="mt-1 text-xs font-medium text-sky-700" role="status">Select a scenario above; PacketScope will load and analyze it automatically.</p>
+            </article>
+            <article class="subtle-panel mt-4 rounded-md p-4">
+                <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between"><div><h3 class="font-semibold text-slate-100">Compare two captures</h3><p class="mt-1 text-sm text-slate-400">Analyze a baseline first, then choose a second capture to compare packet, flow, host, model, and heuristic summaries.</p></div><div class="flex w-full flex-col gap-2 sm:max-w-xl sm:flex-row"><input id="compare-capture-file" type="file" accept=".pcap,.pcapng" class="block min-w-0 flex-1 text-sm text-slate-300 file:mr-2 file:rounded-md file:border-0 file:bg-surface-800 file:px-3 file:py-2 file:text-slate-100"><button id="compare-capture-button" type="button" onclick="compareCaptures()" disabled class="focus-ring shrink-0 rounded-md border border-slate-600 px-4 py-2 text-sm font-semibold text-slate-200 disabled:opacity-40">Compare</button></div></div>
+                <div id="capture-comparison" class="mt-4 hidden" aria-live="polite"></div>
+            </article>
+            <p id="capture-message" class="mt-3 text-sm text-slate-400" role="status">25 MB maximum. The raw capture is processed in memory and is not saved by the API.</p>
+            <div id="capture-output" class="mt-4 hidden space-y-4">
+                <div class="grid gap-3 sm:grid-cols-2 xl:grid-cols-5"><article class="metric-card rounded-md p-4"><div class="text-xs uppercase text-slate-400">Packets</div><div id="cap-packets" class="mt-2 font-mono text-2xl font-bold">—</div></article><article class="metric-card rounded-md p-4"><div class="text-xs uppercase text-slate-400">Flows</div><div id="cap-flows" class="mt-2 font-mono text-2xl font-bold">—</div></article><article class="metric-card rounded-md p-4"><div class="text-xs uppercase text-slate-400">Hosts</div><div id="cap-hosts" class="mt-2 font-mono text-2xl font-bold">—</div></article><article class="metric-card rounded-md p-4"><div class="text-xs uppercase text-slate-400">Duration</div><div id="cap-duration" class="mt-2 font-mono text-2xl font-bold">—</div></article><article class="metric-card rounded-md p-4"><div class="text-xs uppercase text-slate-400">ML flagged flows</div><div id="cap-risk" class="mt-2 font-mono text-2xl font-bold">—</div></article></div>
+                <div class="grid gap-4 lg:grid-cols-2">
+                    <article class="subtle-panel rounded-md p-4"><div class="flex items-start justify-between"><div><h3 class="font-semibold text-slate-100">Capture traffic timeline</h3><p class="mt-1 text-xs text-slate-400">Packets in each time window</p></div><span class="font-mono text-[10px] text-slate-500">TIME →</span></div><div id="cap-timeline" class="mt-5 flex h-36 items-end gap-1.5 border-b border-l border-slate-700 px-2 pb-1" role="img" aria-label="Packet count by capture window"></div><div id="cap-timeline-labels" class="mt-2 flex justify-between font-mono text-[10px] text-slate-500"></div></article>
+                    <article class="subtle-panel rounded-md p-4"><h3 class="font-semibold text-slate-100">Protocol distribution</h3><p class="mt-1 text-xs text-slate-400">Packet counts from captured headers</p><div id="cap-protocols" class="mt-4 space-y-3"></div></article>
+                    <article class="subtle-panel rounded-md p-4 lg:col-span-2"><div class="flex items-start justify-between gap-3"><div><h3 class="font-semibold text-slate-100">Trained model evaluation</h3><p class="mt-1 text-xs text-slate-400">UNSW-NB15 held-out test partition · benchmark results, not campus-network validation</p></div><span id="cap-model-name" class="font-mono text-[10px] text-violet-200">FLOW CLASSIFIER</span></div><div class="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-6"><div class="metric-card rounded-md p-3"><div class="text-[10px] uppercase text-slate-400">Accuracy</div><b id="eval-accuracy" class="mt-1 block font-mono text-lg">—</b></div><div class="metric-card rounded-md p-3"><div class="text-[10px] uppercase text-slate-400">Attack precision</div><b id="eval-precision" class="mt-1 block font-mono text-lg">—</b></div><div class="metric-card rounded-md p-3"><div class="text-[10px] uppercase text-slate-400">Attack recall</div><b id="eval-recall" class="mt-1 block font-mono text-lg">—</b></div><div class="metric-card rounded-md p-3"><div class="text-[10px] uppercase text-slate-400">Attack F1</div><b id="eval-f1" class="mt-1 block font-mono text-lg text-violet-200">—</b></div><div class="metric-card rounded-md p-3"><div class="text-[10px] uppercase text-slate-400">False-positive rate</div><b id="eval-fpr" class="mt-1 block font-mono text-lg text-amber-200">—</b></div><div class="metric-card rounded-md p-3"><div class="text-[10px] uppercase text-slate-400">Threshold</div><b id="eval-threshold" class="mt-1 block font-mono text-lg">—</b></div></div><p id="cap-model-note" class="mt-3 text-xs leading-5 text-amber-100/80"></p></article>
+                    <article class="subtle-panel rounded-md p-4"><h3 class="font-semibold text-slate-100">Traffic findings</h3><div id="cap-findings" class="mt-3 space-y-2 text-sm text-slate-300"></div><p id="cap-ml-note" class="mt-3 text-xs leading-5 text-slate-400"></p></article>
+                </div>
+                <article class="subtle-panel overflow-x-auto rounded-md p-4"><div class="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between"><div><h3 class="font-semibold text-slate-100">Top conversations · model scores</h3><p class="mt-1 text-xs text-slate-400">Filter the returned conversations by transport protocol or review status.</p></div><div class="flex gap-2"><select id="flow-protocol-filter" onchange="renderTopFlows()" class="rounded-md border border-slate-600 bg-white px-3 py-2 text-xs text-slate-800"><option value="all">All protocols</option><option value="TCP">TCP</option><option value="UDP">UDP</option><option value="ICMP">ICMP</option></select><select id="flow-score-filter" onchange="renderTopFlows()" class="rounded-md border border-slate-600 bg-white px-3 py-2 text-xs text-slate-800"><option value="all">All flow scores</option><option value="scored">Scored only</option><option value="flagged">At / above threshold</option><option value="unscored">Not scored</option></select></div></div><table class="mt-3 w-full min-w-[700px] text-left text-xs"><thead class="text-slate-400"><tr><th class="py-2">Source</th><th>Destination</th><th>Protocol</th><th>Packets</th><th>Bytes</th><th>Attack score</th><th>SYN packets</th></tr></thead><tbody id="cap-flows-table" class="text-slate-300"></tbody></table><p id="flow-filter-status" class="mt-2 text-xs text-slate-500" aria-live="polite"></p></article>
+                <p class="text-xs leading-5 text-amber-100/80">Model scores are benchmark-trained review signals, not calibrated real-world attack probabilities. The model has a material false-positive rate; verify each flagged flow in Wireshark.</p>
+            </div>
+        </section>
+        <section id="ai-prediction-panel" data-view-panel="ai" class="app-view app-panel min-w-0 rounded-md p-5" aria-live="polite" hidden>
+            <div class="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+                <div>
+                    <h2 class="flex items-center gap-2 text-lg font-bold text-slate-50">
+                        <i data-lucide="brain-circuit" class="h-5 w-5 text-violet-300"></i>
+                        AI Prediction & Attack Insights
+                    </h2>
+                    <p class="mt-1 max-w-4xl text-sm leading-6 text-slate-400">
+                        Interpret risk indicators as review leads. This academic model is benchmark-trained and is not a production-validated threat detector.
+                    </p>
+                </div>
+                <span id="ai-prediction-state" class="inline-flex shrink-0 items-center rounded border border-slate-600 px-3 py-1 font-mono text-xs text-slate-300">WAITING FOR ASSESSMENT</span>
+            </div>
+            <div class="mt-4 grid gap-3 md:grid-cols-3">
+                <article class="subtle-panel rounded-md p-4">
+                    <div class="text-xs font-semibold uppercase tracking-wide text-slate-400">Assessment</div>
+                    <div id="ai-prediction-title" class="mt-2 text-lg font-bold text-slate-100">No prediction yet</div>
+                    <p id="ai-prediction-summary" class="mt-2 text-sm leading-5 text-slate-400">Choose AI Prediction after selecting a capture to view its flow-model results.</p>
+                </article>
+                <article class="subtle-panel rounded-md p-4">
+                    <div class="text-xs font-semibold uppercase tracking-wide text-slate-400">Possible attack patterns</div>
+                    <ul id="ai-prediction-patterns" class="mt-2 space-y-2 text-sm text-slate-300">
+                        <li>Waiting for assessment results.</li>
+                    </ul>
+                </article>
+                <article class="subtle-panel rounded-md p-4">
+                    <div class="text-xs font-semibold uppercase tracking-wide text-slate-400">Recommended next steps</div>
+                    <ul id="ai-prediction-actions" class="mt-2 space-y-2 text-sm text-slate-300">
+                        <li>Run an assessment to generate guidance.</li>
+                    </ul>
+                </article>
+            </div>
+            <p class="mt-4 rounded border border-slate-700 bg-surface-950/40 px-3 py-2 text-xs leading-5 text-slate-400">
+                This classifier scores eligible inter-host flows using packet-header features. It was evaluated on UNSW-NB15, not campus traffic; verify flagged flows in Wireshark.
+            </p>
+            <section class="subtle-panel mt-4 rounded-md p-4" aria-labelledby="prediction-read-heading"><div class="flex flex-wrap items-start justify-between gap-3"><div><h3 id="prediction-read-heading" class="font-semibold text-slate-100">How to read this prediction</h3><p class="mt-1 text-xs leading-5 text-slate-400">Figures below use the latest capture assessment. Opening this page does not rerun the model.</p></div><span id="prediction-capture-name" class="max-w-full truncate rounded border border-slate-300 bg-white px-2 py-1 font-mono text-[11px] text-slate-600">No capture analyzed</span></div><div class="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-4"><article class="metric-card rounded-md p-3"><div class="text-xs uppercase text-slate-400">Scored flows</div><b id="prediction-scored-count" class="mt-1 block font-mono text-xl">—</b><p class="mt-1 text-xs text-slate-500">Inter-host flows the model could evaluate</p></article><article class="metric-card rounded-md p-3"><div class="text-xs uppercase text-slate-400">At review threshold</div><b id="prediction-flagged-count" class="mt-1 block font-mono text-xl">—</b><p class="mt-1 text-xs text-slate-500">Flows at or above the configured cutoff</p></article><article class="metric-card rounded-md p-3"><div class="text-xs uppercase text-slate-400">Mean model score</div><b id="prediction-mean-score" class="mt-1 block font-mono text-xl">—</b><p class="mt-1 text-xs text-slate-500">Average score across eligible flows</p></article><article class="metric-card rounded-md p-3"><div class="text-xs uppercase text-slate-400">Review threshold</div><b id="prediction-threshold" class="mt-1 block font-mono text-xl">—</b><p class="mt-1 text-xs text-slate-500">A flagging cutoff, not a guarantee</p></article></div><div class="mt-4 grid gap-3 text-xs leading-5 text-slate-500 md:grid-cols-3"><p><b class="text-slate-700">Score:</b> model output for a flow, not a calibrated chance that an attack is happening.</p><p><b class="text-slate-700">Flag:</b> a score at or above threshold becomes a review lead. Check the conversation and packets in Wireshark.</p><p><b class="text-slate-700">Scope:</b> loopback/self traffic is excluded from model scoring. Benchmark results are not campus-network validation.</p></div></section>
+            <div class="mt-4 flex flex-wrap items-center justify-between gap-3"><span id="prediction-source-note" class="text-xs text-slate-400">Analyze a capture in Captures; its prediction will appear here automatically.</span><button type="button" onclick="runAIPrediction()" class="focus-ring inline-flex items-center gap-2 rounded-md border border-violet-400/40 bg-violet-400/10 px-4 py-2 text-sm font-semibold text-violet-100 transition hover:border-violet-300 hover:bg-violet-400/20"><i data-lucide="file-search" class="h-4 w-4"></i>Choose another capture</button></div>
+        </section>
+
+        <section id="view-metrics" data-view-panel="overview" class="app-view grid min-w-0 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+            <article class="metric-card rounded-md p-4">
+                <div class="flex items-center justify-between text-xs font-semibold uppercase tracking-wide text-slate-400">
+                    <span>Header Heuristic Risk</span>
+                    <i data-lucide="activity" class="h-4 w-4 text-sky-300"></i>
+                </div>
+                <div id="metric1-display" class="mt-3 font-mono text-3xl font-bold text-white">--</div>
+                <p id="metric1-caption" class="mt-2 text-xs text-slate-400">Analyze a capture to calculate</p>
+            </article>
+
+            <article class="metric-card rounded-md p-4">
+                <div class="flex items-center justify-between text-xs font-semibold uppercase tracking-wide text-slate-400">
+                    <span>Model-Scored Flows</span>
+                    <i data-lucide="radio-tower" class="h-4 w-4 text-cyan-300"></i>
+                </div>
+                <div id="metric2-display" class="mt-3 font-mono text-3xl font-bold text-white">--</div>
+                <p class="mt-2 text-xs text-slate-400">Eligible inter-host flows</p>
+            </article>
+
+            <article class="metric-card rounded-md p-4">
+                <div class="flex items-center justify-between text-xs font-semibold uppercase tracking-wide text-slate-400">
+                    <span>Mean Model Score</span>
+                    <i data-lucide="gauge" class="h-4 w-4 text-amber-300"></i>
+                </div>
+                <div id="metric3-display" class="mt-3 font-mono text-3xl font-bold text-white">--</div>
+                <p id="metric3-caption" class="mt-2 text-xs text-slate-400">Average across scored flows</p>
+            </article>
+
+            <article class="metric-card rounded-md p-4">
+                <div class="flex items-center justify-between text-xs font-semibold uppercase tracking-wide text-slate-400">
+                    <span>System Integrity</span>
+                    <i data-lucide="lock-keyhole" class="h-4 w-4 text-emerald-300"></i>
+                </div>
+                <div id="integrity-display" class="mt-3 font-mono text-3xl font-bold text-emerald-300">--</div>
+                <p class="mt-2 text-xs text-slate-400">Backend health status</p>
+            </article>
+        </section>
+
+        <section id="view-traffic-chart" data-view-panel="overview" class="app-view app-panel min-w-0 rounded-md p-5">
+            <div class="flex flex-wrap items-start justify-between gap-3"><div><h3 class="flex items-center gap-2 text-base font-bold text-slate-50"><i data-lucide="chart-no-axes-combined" class="h-4 w-4 text-sky-300"></i>Packet traffic over time</h3><p class="mt-1 text-sm text-slate-400">Packets per capture time window. Short captures may have one bar; all counts come from the analyzed packets.</p></div><span id="traffic-chart-state" class="rounded border border-slate-700 bg-surface-850 px-2.5 py-1 font-mono text-xs text-slate-300">SELECT CAPTURE</span></div>
+            <div class="relative mt-5 h-[250px] w-full"><canvas id="overviewTrafficChart" aria-label="Packet count by capture time window"></canvas><div id="traffic-chart-empty" class="absolute inset-0 flex items-center justify-center rounded-md border border-dashed border-slate-700 bg-surface-950/70 px-6 text-center text-sm text-slate-400" role="status">Analyze a Wireshark capture or select a guided demo to show its packet timeline.</div></div>
+        </section>
+
+        <section id="view-flow-chart" data-view-panel="overview" class="app-view app-panel min-w-0 rounded-md p-5">
+            <div class="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+                <div>
+                    <h3 class="flex items-center gap-2 text-base font-bold text-slate-50">
+                        <i data-lucide="line-chart" class="h-4 w-4 text-sky-300"></i>
+                        Flow Model Scores
+                    </h3>
+                    <p id="flow-chart-note" class="mt-1 text-sm text-slate-400">Attack scores for eligible flows in the selected Wireshark capture. A single flow appears as one point.</p>
+                </div>
+                <span id="chart-state" class="rounded border border-slate-700 bg-surface-850 px-2.5 py-1 font-mono text-xs text-slate-300">NO SAMPLES</span>
+            </div>
+            <div class="relative mt-5 h-[310px] w-full">
+                <canvas id="telemetryChart"></canvas>
+                <div id="chart-empty-state" class="absolute inset-0 flex items-center justify-center rounded-md border border-dashed border-slate-700 bg-surface-950/70 px-6 text-center text-sm leading-6 text-slate-400" role="status">Select and analyze a capture to see model flow scores here.</div>
+            </div>
+        </section>
+
+        <aside id="view-assessment" data-view-panel="captures" class="app-view app-panel min-w-0 rounded-md p-5" hidden>
+            <div class="flex flex-wrap items-center justify-between gap-2"><h3 class="flex items-center gap-2 text-base font-bold text-slate-50"><i data-lucide="scan-eye" class="h-4 w-4 text-sky-300"></i>Capture assessment</h3><span id="assessment-state" class="rounded border border-slate-700 px-2 py-1 font-mono text-[10px] text-slate-300">WAITING FOR CAPTURE</span></div>
+            <p id="assessment-summary" class="mt-2 text-sm leading-6 text-slate-400">Select a Wireshark capture above, then run the assessment to summarize protocols, check packet-header indicators, and score eligible flows.</p>
+            <div class="subtle-panel mt-5 rounded-md p-4 text-sm"><div id="assessment-steps-title" class="text-xs font-semibold uppercase tracking-wide text-slate-400">Assessment steps</div><ol id="assessment-steps" class="mt-3 list-inside list-decimal space-y-2 text-slate-300"><li>Capture authorized traffic in Wireshark.</li><li>Save it as .pcap or .pcapng.</li><li>Select it above and run analysis.</li><li>Review model scores and findings.</li></ol></div>
+            <div id="alert-box" class="hidden mt-4 rounded-md border px-3 py-2 text-sm" role="status"></div>
+            <button onclick="runCaptureAssessment()" data-capture-run class="focus-ring mt-5 inline-flex w-full items-center justify-center gap-2 rounded-md bg-sky-400 px-4 py-3 text-sm font-bold text-surface-950 transition hover:bg-sky-300"><i data-lucide="play" class="h-4 w-4"></i>Run Capture Assessment</button>
+            <p class="mt-3 text-xs leading-5 text-slate-500">No live packet capture is started by the website. Analyze a capture file exported from Wireshark.</p>
+        </aside>
+
+        <section id="view-audit" data-view-panel="audit" class="app-view app-panel min-w-0 rounded-md p-5" hidden>
+            <div id="audit" class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                <div>
+                    <h3 class="flex items-center gap-2 text-base font-bold text-slate-50">
+                        <i data-lucide="database" class="h-4 w-4 text-emerald-300"></i>
+                        Audit Ledger
+                    </h3>
+                    <p class="mt-1 text-sm text-slate-400">Recent records from `/api/v1/audit/logs` with event hashes and recommended action.</p>
+                </div>
+                <span class="font-mono text-xs text-slate-400">TOTAL RECORDS: <span id="log-count">0</span></span>
+            </div>
+
+            <div class="mt-5 overflow-x-auto rounded-md border border-slate-700/60">
+                <table class="w-full min-w-[900px] text-left text-xs">
+                    <thead class="bg-surface-850 font-mono uppercase tracking-wide text-slate-400">
+                        <tr>
+                            <th class="px-4 py-3">Timestamp</th>
+                            <th class="px-4 py-3">Event ID</th>
+                            <th class="px-4 py-3">Metric</th>
+                            <th class="px-4 py-3">Risk</th>
+                            <th class="px-4 py-3">State</th>
+                            <th class="px-4 py-3">Recommended Action</th>
+                            <th class="px-4 py-3">Integrity Hash</th>
+                        </tr>
+                    </thead>
+                    <tbody id="audit-table-body" class="divide-y divide-slate-700/50 bg-surface-950/30 text-slate-300">
+                        <tr>
+                            <td colspan="7" class="px-4 py-8 text-center text-sm text-slate-500">No audit records loaded yet.</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+        <section id="view-downloads" data-view-panel="downloads" class="app-view app-panel min-w-0 rounded-md p-5" hidden>
+            <div class="mb-5"><h3 class="text-base font-bold text-slate-50">Downloads</h3><p class="mt-1 text-sm text-slate-400">Save the latest analysis, audit history, or included demo files.</p></div>
+            <div class="grid gap-3 lg:grid-cols-2">
+                <article class="download-card p-4"><h4 class="font-semibold text-slate-100">Latest capture analysis</h4><p class="mt-1 text-sm text-slate-400">JSON summary for the most recently analyzed Wireshark capture.</p><button id="downloads-capture-export" onclick="exportCaptureAudit()" disabled class="focus-ring mt-4 rounded-md bg-sky-600 px-4 py-2 text-sm font-semibold text-white disabled:opacity-40">Download capture analysis</button></article>
+                <article class="download-card p-4"><h4 class="font-semibold text-slate-100">Audit history</h4><p class="mt-1 text-sm text-slate-400">Export the current audit ledger as a JSON file.</p><button id="downloads-audit-export" onclick="exportData()" disabled class="focus-ring mt-4 rounded-md border border-slate-600 px-4 py-2 text-sm font-semibold text-slate-700 disabled:opacity-40">Download audit file</button></article>
+            </div>
+            <p id="downloads-status" class="mt-4 text-xs text-slate-400" role="status">Analyze a capture to enable its report download. Audit export becomes available when records are loaded.</p>
+            <div class="mt-6 border-t border-slate-200 pt-5"><h4 class="font-semibold text-slate-100">Included demonstration files</h4><p class="mt-1 text-sm text-slate-400">Use the synthetic capture in PacketScope. Open the Cisco topology separately in Packet Tracer.</p><div class="mt-3 flex flex-wrap gap-3"><a class="inline-flex items-center rounded-md border border-slate-300 px-3 py-2 text-sm font-medium text-sky-700 hover:bg-slate-50" href="demo/captures/00-comprehensive-multihost-demo.pcapng" download>Download demo PCAPNG</a><a class="inline-flex items-center rounded-md border border-slate-300 px-3 py-2 text-sm font-medium text-sky-700 hover:bg-slate-50" href="demo/CN_Demo_LAN.pkt" download>Download Cisco .pkt file</a></div></div>
+        </section>
+
+    <section id="view-about" data-view-panel="about" class="app-view min-w-0" aria-labelledby="about-heading" hidden>
+        <div class="app-panel rounded-md p-5">
+            <div class="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
+                <div>
+                    <p class="text-xs font-semibold uppercase tracking-wide text-slate-400">About the project</p>
+                    <h2 id="about-heading" class="mt-1 text-xl font-bold text-slate-50">PacketScope · Network Traffic Lab</h2>
+                    <p class="mt-2 max-w-3xl text-sm leading-6 text-slate-400">A computer networks and AI engineering project for analyzing Wireshark captures, summarizing protocols, and reviewing flow-level risk signals.</p>
+                </div>
+                <span class="text-sm text-slate-400">Project team · 22AIE204</span>
+            </div>
+            <div class="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+                <article class="about-member p-4"><h3 class="font-semibold">Dhanush Naidu</h3><dl class="mt-3 space-y-2 text-sm"><div><dt class="text-xs">Registration number</dt><dd class="mt-0.5 font-mono">BL.SC.U4AIE25241</dd></div></dl><p class="about-github mt-3 text-xs"><a href="https://github.com/rongalidhanush" target="_blank" rel="noopener noreferrer" class="underline underline-offset-2">GitHub profile</a></p></article>
+                <article class="about-member p-4"><h3 class="font-semibold">Phanindra Varma</h3><dl class="mt-3 space-y-2 text-sm"><div><dt class="text-xs">Registration number</dt><dd class="mt-0.5 font-mono">BL.SC.U4AIE25254</dd></div></dl><p class="about-github mt-3 text-xs"><a href="https://github.com/vadlamuriphanivarma-debug" target="_blank" rel="noopener noreferrer" class="underline underline-offset-2">GitHub profile</a></p></article>
+                <article class="about-member p-4"><h3 class="font-semibold">Jashmitha Narvala</h3><dl class="mt-3 space-y-2 text-sm"><div><dt class="text-xs">Registration number</dt><dd class="mt-0.5 font-mono">BL.SC.U4AIE25229</dd></div></dl><p class="about-github mt-3 text-xs"><a href="https://github.com/jashureddy22-rgb" target="_blank" rel="noopener noreferrer" class="underline underline-offset-2">GitHub profile</a></p></article>
+                <article class="about-member p-4"><h3 class="font-semibold">Keerthan Reddy</h3><dl class="mt-3 space-y-2 text-sm"><div><dt class="text-xs">Registration number</dt><dd class="mt-0.5 font-mono">BL.SC.U4AIE25208</dd></div></dl><p class="about-github mt-3 text-xs"><a href="https://github.com/Keerthan-Reddy-C" target="_blank" rel="noopener noreferrer" class="underline underline-offset-2">GitHub profile</a></p></article>
+            </div>
+        </div>
+    </section>
+        </main>
+    </div>
+
+    <footer class="border-t border-slate-800 px-4 py-4 text-xs text-slate-500 sm:px-6">
+        <div class="mx-auto flex max-w-[1500px] flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+
+            <div class="flex flex-wrap gap-4">
+                <a href="solution.md" target="_blank" class="inline-flex items-center gap-1 text-sky-300 hover:text-sky-200">
+                    <i data-lucide="file-text" class="h-3.5 w-3.5"></i>
+                    Architecture Whitepaper
+                </a>
+                <a href="http://127.0.0.1:8000/docs" target="_blank" class="inline-flex items-center gap-1 text-sky-300 hover:text-sky-200">
+                    <i data-lucide="code-2" class="h-3.5 w-3.5"></i>
+                    FastAPI Docs
+                </a>
+            </div>
+        </div>
+    </footer>
+
+    <script>
+        const API_BASE = 'http://127.0.0.1:8000';
+        const MAX_POINTS = 16;
+        let logs = [];
+        let latestCaptureAudit = null;
+        let latestCaptureFileName = '';
+        let liveCaptureBusy = false;
+
+        const viewCopy = {
+            overview: ['Overview', 'A compact summary of the latest capture and system status.'],
+            captures: ['Capture assessment', 'Upload a Wireshark capture to review packets, protocols, flows, and findings.'],
+            ai: ['AI Prediction', 'Review model scores and transparent guidance for the selected capture.'],
+            audit: ['Audit log', 'Review recorded assessments and their integrity details.'],
+            downloads: ['Downloads', 'Save analysis reports, audit history, or the included demonstration files.'],
+            about: ['About PacketScope', 'Project purpose and team details.']
+        };
+
+        function showView(view) {
+            if (!viewCopy[view]) return;
+            document.querySelectorAll('[data-view-panel]').forEach(panel => {
+                panel.hidden = panel.dataset.viewPanel !== view;
+            });
+            document.querySelectorAll('[data-view-target]').forEach(button => {
+                if (button.dataset.viewTarget === view) button.setAttribute('aria-current', 'page');
+                else button.removeAttribute('aria-current');
+            });
+            document.getElementById('view-title').textContent = viewCopy[view][0];
+            document.getElementById('view-description').textContent = viewCopy[view][1];
+            if (view === 'ai' && latestCaptureAudit) renderAIPrediction(latestCaptureAudit);
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function syncDownloadState() {
+            const hasCapture = Boolean(latestCaptureAudit);
+            const hasAudit = logs.length > 0;
+            ['capture-export', 'downloads-capture-export'].forEach(id => {
+                const button = document.getElementById(id);
+                if (button) button.disabled = !hasCapture;
+            });
+            const auditButton = document.getElementById('downloads-audit-export');
+            if (auditButton) auditButton.disabled = !hasAudit;
+            const status = document.getElementById('downloads-status');
+            if (status) status.textContent = hasCapture || hasAudit
+                ? `${hasCapture ? 'Capture analysis ready.' : 'No capture analysis yet.'} ${hasAudit ? `${logs.length} audit record(s) ready to export.` : 'No audit records available yet.'}`
+                : 'Analyze a capture to enable its report download. Audit export becomes available when records are loaded.';
+        }
+
+        lucide.createIcons();
+
+        const ctx = document.getElementById('telemetryChart').getContext('2d');
+        const chart = new Chart(ctx, {
+            type: 'line',
+            data: {
+                labels: [],
+                datasets: [{
+                    label: 'Attack score',
+                    data: [],
+                    backgroundColor: 'rgba(40, 120, 174, .10)',
+                    borderColor: '#2878ae',
+                    borderWidth: 2.5,
+                    tension: 0.25,
+                    fill: true,
+                    pointRadius: 8,
+                    pointHoverRadius: 11,
+                    pointBackgroundColor: '#ffffff',
+                    pointBorderColor: '#2878ae',
+                    pointBorderWidth: 3
+                }, {
+                    type: 'line',
+                    label: 'Review threshold',
+                    data: [],
+                    borderColor: '#b97827',
+                    borderWidth: 1.5,
+                    borderDash: [6, 5],
+                    pointRadius: 4,
+                    pointHoverRadius: 6,
+                    pointStyle: 'rectRot',
+                    pointBackgroundColor: '#b97827',
+                    pointBorderColor: '#ffffff',
+                    pointBorderWidth: 1,
+                    fill: false
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                interaction: { mode: 'index', intersect: false },
+                plugins: {
+                    legend: { labels: { color: '#687987', boxWidth: 12, font: { family: 'JetBrains Mono', size: 11 } } },
+                    tooltip: { backgroundColor: '#ffffff', borderColor: '#dce5eb', borderWidth: 1, titleColor: '#182b3a', bodyColor: '#3f5361' }
+                },
+                scales: {
+                    x: { grid: { color: 'rgba(80, 100, 120, .12)' }, ticks: { color: '#687987', font: { family: 'JetBrains Mono', size: 10 }, autoSkip: false } },
+                    y: { min: 0, max: 1, grid: { color: 'rgba(80, 100, 120, .12)' }, ticks: { color: '#687987', callback: value => `${Math.round(value * 100)}%`, font: { family: 'JetBrains Mono', size: 11 } } }
+                }
+            }
+        });
+
+        const trafficChart = new Chart(document.getElementById('overviewTrafficChart').getContext('2d'), {
+            type: 'bar',
+            data: { labels: [], datasets: [{label:'Packets',data:[],backgroundColor:'rgba(40,120,174,.72)',borderColor:'#2878ae',borderWidth:1,borderRadius:6,minBarLength:8,barThickness:28}] },
+            options: {
+                responsive:true, maintainAspectRatio:false,
+                interaction:{mode:'index',intersect:false},
+                plugins:{legend:{display:false},tooltip:{backgroundColor:'#fff',borderColor:'#dce5eb',borderWidth:1,titleColor:'#182b3a',bodyColor:'#3f5361'}},
+                scales:{x:{grid:{color:'rgba(80,100,120,.12)'},ticks:{color:'#687987',font:{family:'JetBrains Mono',size:11}},title:{display:true,text:'Seconds from capture start',color:'#687987'}},y:{beginAtZero:true,ticks:{precision:0,color:'#687987',font:{family:'JetBrains Mono',size:11}},grid:{color:'rgba(80,100,120,.12)'},title:{display:true,text:'Packet count',color:'#687987'}}}
+            }
+        });
+        function setStatus(state, text) {
+            const status = document.getElementById('service-status');
+            const colors = {
+                online: ['bg-emerald-400', 'API: online'],
+                offline: ['bg-rose-400', 'API: offline'],
+                checking: ['bg-slate-500', 'API: checking']
+            };
+            const [dotClass, fallback] = colors[state] || colors.checking;
+            status.innerHTML = `<span class="h-2 w-2 rounded-full ${dotClass}"></span>${text || fallback}`;
+        }
+
+        function formatTime(value) {
+            if (!value) return '--';
+            const date = new Date(value);
+            if (Number.isNaN(date.getTime())) return String(value);
+            return date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+        }
+
+        function formatPercent(value) {
+            if (value === undefined || value === null || Number.isNaN(Number(value))) return '--';
+            return `${(Number(value) * 100).toFixed(1)}%`;
+        }
+
+        function escapeHtml(value) {
+            return String(value ?? '').replace(/[&<>"']/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
+        }
+
+        const demoDescriptions = {
+            '00-comprehensive-multihost-demo.pcapng': 'Full walkthrough: TCP, UDP, ICMP, model-scored host flows, and synthetic heuristic examples.',
+            '01-web-and-dns-baseline.pcapng': 'Ordinary-looking TCP web sessions and DNS; useful for discussing why model scores need human review.',
+            '02-udp-dns-ntp-dhcp.pcapng': 'UDP conversations using common DNS, NTP, and DHCP service ports.',
+            '03-icmp-ping-roundtrips.pcapng': 'ICMP echo requests and replies between two documentation-range hosts.',
+            '04-tcp-port-sweep-review.pcapng': 'Synthetic TCP SYN requests across many destination ports; demonstrates a port-sweep heuristic.',
+            '05-high-rate-udp-review.pcapng': 'Synthetic UDP packet burst; demonstrates packet-rate review indicators.',
+            '06-repeated-syn-burst-review.pcapng': 'Repeated TCP SYN requests; demonstrates connection-start burst indicators.',
+            '07-mixed-protocol-multihost.pcapng': 'TCP, UDP, and ICMP across several hosts and eligible model-scored flows.',
+            '08-loopback-only-unscored.pcapng': 'Loopback/self traffic; summaries work while model scoring is excluded by design.',
+            '09-short-one-way-requests.pcapng': 'Short TCP and UDP requests with few responses for inspecting partial conversations.',
+            '10-multiple-host-pairs.pcapng': 'Routine synthetic traffic across several endpoint pairs for reviewing the flow table.'
+        };
+
+        function updateDemoDescription() {
+            const selected = document.getElementById('demo-capture-select').value;
+            document.getElementById('demo-capture-description').textContent = selected ? (demoDescriptions[selected] || 'Synthetic Wireshark example from the bundled demo set.') : 'Select a scenario to see what it demonstrates.';
+        }
+
+        async function loadLiveInterfaces() {
+            const select = document.getElementById('live-interface-select');
+            const status = document.getElementById('live-capture-status');
+            const button = document.getElementById('live-capture-button');
+            button.disabled = true;
+            select.innerHTML = '<option value="">Loading local interfaces…</option>';
+            try {
+                const data = await fetchJson(`${API_BASE}/api/v1/captures/interfaces`);
+                select.replaceChildren(new Option('Choose this device’s adapter…', ''));
+                (data.interfaces || []).forEach(item => select.add(new Option(item.label, item.name)));
+                status.textContent = data.interfaces?.length
+                    ? 'Select your own laptop adapter and start a short, non-promiscuous capture. This does not show the whole college network.'
+                    : 'No capture-capable interfaces were found. Check Npcap and refresh.';
+                button.disabled = !data.interfaces?.length;
+            } catch (error) {
+                select.innerHTML = '<option value="">Live capture unavailable</option>';
+                status.textContent = `Local capture is unavailable: ${error.message}. On Windows, check Npcap and API permissions.`;
+            }
+        }
+
+        async function startLiveCapture() {
+            const button = document.getElementById('live-capture-button');
+            const interfaceSelect = document.getElementById('live-interface-select');
+            const duration = Number(document.getElementById('live-duration-select').value);
+            const status = document.getElementById('live-capture-status');
+            if (captureBusy || liveCaptureBusy) {
+                status.textContent = 'An analysis is already running. Wait for it to finish before starting another capture.';
+                return;
+            }
+            if (!interfaceSelect.value) {
+                status.textContent = 'Choose a network adapter first.';
+                interfaceSelect.focus();
+                return;
+            }
+            liveCaptureBusy = true;
+            button.disabled = true;
+            interfaceSelect.disabled = true;
+            document.getElementById('live-duration-select').disabled = true;
+            status.textContent = `Capturing traffic visible to this device for up to ${duration} seconds…`;
+            document.getElementById('capture-message').textContent = 'Waiting for the local adapter capture to finish…';
+            try {
+                const result = await fetchJson(`${API_BASE}/api/v1/captures/live`, {
+                    method: 'POST',
+                    headers: {'Content-Type':'application/json'},
+                    body: JSON.stringify({interface:interfaceSelect.value, duration_seconds:duration})
+                });
+                const label = result.capture_source?.interface || interfaceSelect.selectedOptions[0]?.textContent || 'selected adapter';
+                await renderCaptureResult(result, `Live capture · ${label}`);
+                status.textContent = `Capture complete: ${result.capture?.packet_count || 0} packets analyzed from ${label}. Only packet headers were kept for analysis; no capture file was saved.`;
+            } catch (error) {
+                status.textContent = `Live capture could not complete: ${error.message}. Check that Npcap is installed, this adapter is available, and capture permission is enabled.`;
+                document.getElementById('capture-message').textContent = status.textContent;
+            } finally {
+                liveCaptureBusy = false;
+                interfaceSelect.disabled = false;
+                document.getElementById('live-duration-select').disabled = false;
+                button.disabled = interfaceSelect.options.length < 2;
+            }
+        }
+
+        async function loadDemoCapture() {
+            const select = document.getElementById('demo-capture-select');
+            const status = document.getElementById('demo-load-status');
+            if (captureBusy || liveCaptureBusy) {
+                status.textContent = 'An analysis is already running. Wait for it to finish, then choose the demo again.';
+                return;
+            }
+            const name = select.value;
+            if (!name) return;
+            select.disabled = true;
+            status.textContent = `Loading ${name}…`;
+            document.getElementById('capture-message').textContent = `Loading bundled example: ${name}…`;
+            try {
+                const response = await fetch(`demo/captures/${encodeURIComponent(name)}`);
+                if (!response.ok) throw new Error(`Demo file request failed (${response.status})`);
+                const file = new File([await response.blob()], name, {type:'application/vnd.tcpdump.pcap'});
+                document.getElementById('capture-file').value = '';
+                const result = await analyzeCapture(file);
+                status.textContent = result ? `${name} analyzed. Results are ready in Captures, Overview, and AI Prediction.` : `${name} loaded, but analysis did not finish. Check the API status and message below.`;
+            } catch (error) {
+                document.getElementById('capture-message').textContent = `Could not load the bundled demo. Run the dashboard through the local web server and check that demo/captures/${name} exists.`;
+                status.textContent = `Could not load ${name}. Check the local dashboard server.`;
+            } finally {
+                select.disabled = false;
+            }
+        }
+
+        function explainFinding(finding) {
+            const title = String(finding.title || '').toLowerCase();
+            if (title.includes('port sweep')) return {meaning:'One source sent TCP SYN requests to many destination ports. That can be service discovery or expected lab activity; confirm whether the source and timing make sense.', filter:'tcp.flags.syn == 1 && tcp.flags.ack == 0'};
+            if (title.includes('syn')) return {meaning:'Many TCP connection-start packets appeared without matching acknowledgements in a short window. This can happen during repeated connection attempts; compare with normal application behavior.', filter:'tcp.flags.syn == 1 && tcp.flags.ack == 0'};
+            if (title.includes('packet-rate')) return {meaning:'The busiest time window had an elevated packet rate under the current heuristic threshold. A busy transfer can also cause this; inspect the endpoints and sort packet timestamps to understand the burst.', filter:'ip'};
+            return {meaning:'A packet-header heuristic crossed its configured threshold. Check the evidence and inspect the related packets before drawing a conclusion.', filter:'ip'};
+        }
+
+        function renderFindings(findings) {
+            const target = document.getElementById('cap-findings');
+            if (!findings.length) {
+                target.innerHTML = '<p>No configured header heuristic crossed its review threshold for this capture.</p>';
+                return;
+            }
+            target.innerHTML = findings.map(item => {
+                const explanation = explainFinding(item);
+                const endpoint = [item.source, item.destination].filter(value => value && !['Capture-wide','Multiple ports','Multiple hosts'].includes(value));
+                const hostPair = endpoint.length === 2 && endpoint.every(value => /^(?:\d{1,3}\.){3}\d{1,3}$/.test(value));
+                const displayFilter = hostPair ? `ip.addr == ${endpoint[0]} && ip.addr == ${endpoint[1]} && ${explanation.filter}` : explanation.filter;
+                const endpointLine = endpoint.length ? `<div class="mt-2 text-xs text-slate-400">Observed endpoint: <span class="font-mono">${endpoint.map(escapeHtml).join(' → ')}</span></div>` : '';
+                return `<article class="rounded-md border border-amber-300/40 bg-amber-50 p-3 text-slate-800"><div class="flex flex-wrap items-center justify-between gap-2"><b>${escapeHtml(item.title || 'Traffic indicator')}</b><span class="rounded border border-amber-300 px-2 py-0.5 text-[10px] font-semibold uppercase">${escapeHtml(item.severity || 'review')}</span></div><p class="mt-2 text-sm">${escapeHtml(explanation.meaning)}</p><p class="mt-2 text-xs"><b>Observed evidence:</b> ${escapeHtml(item.evidence || item.description || item.detail || 'See capture summary.')}</p>${endpointLine}<p class="mt-2 text-xs"><b>Wireshark display-filter starting point:</b> <code class="rounded bg-white px-1.5 py-0.5">${escapeHtml(displayFilter)}</code></p><p class="mt-2 text-[11px] text-slate-500">Review lead only · a heuristic indicator is not confirmation of an attack.</p></article>`;
+            }).join('');
+        }
+
+        function renderTopFlows() {
+            const result = latestCaptureAudit;
+            const rows = result?.top_flows || [];
+            const protocol = document.getElementById('flow-protocol-filter').value;
+            const scoreMode = document.getElementById('flow-score-filter').value;
+            const threshold = Number(result?.ml_analysis?.threshold ?? 0.5);
+            const filtered = rows.filter(flow => {
+                const scored = flow.attack_probability != null && Number.isFinite(Number(flow.attack_probability));
+                if (protocol !== 'all' && String(flow.protocol).toUpperCase() !== protocol) return false;
+                if (scoreMode === 'scored' && !scored) return false;
+                if (scoreMode === 'unscored' && scored) return false;
+                if (scoreMode === 'flagged' && (!scored || Number(flow.attack_probability) < threshold)) return false;
+                return true;
+            });
+            document.getElementById('cap-flows-table').innerHTML = filtered.map(flow => `<tr class="border-t border-slate-200"><td class="py-2 font-mono">${escapeHtml(flow.source || 'Unknown')}${flow.source_port == null ? '' : `:${escapeHtml(flow.source_port)}`}</td><td class="font-mono">${escapeHtml(flow.destination || 'Unknown')}${flow.destination_port == null ? '' : `:${escapeHtml(flow.destination_port)}`}</td><td>${escapeHtml(flow.protocol || '')}</td><td>${escapeHtml(flow.packets || 0)}</td><td>${escapeHtml(flow.bytes || 0)}</td><td>${flow.attack_probability == null ? 'Not scored' : `${(Number(flow.attack_probability) * 100).toFixed(1)}%`}</td><td>${escapeHtml(flow.syn_packets || 0)}</td></tr>`).join('') || '<tr><td colspan="7" class="py-3 text-slate-500">No conversations match these filters.</td></tr>';
+            document.getElementById('flow-filter-status').textContent = `Showing ${filtered.length} of ${rows.length} returned conversations. Scores at or above ${(threshold * 100).toFixed(0)}% meet the model review threshold.`;
+        }
+
+        async function compareCaptures() {
+            const file = document.getElementById('compare-capture-file').files[0];
+            const button = document.getElementById('compare-capture-button');
+            const output = document.getElementById('capture-comparison');
+            if (captureBusy || liveCaptureBusy) {
+                document.getElementById('capture-message').textContent = 'Wait for the current capture to finish before comparing files.';
+                return;
+            }
+            if (!latestCaptureAudit) {
+                document.getElementById('capture-message').textContent = 'Analyze a baseline capture first, then choose another file to compare.';
+                document.getElementById('capture-file').focus();
+                return;
+            }
+            if (!file) {
+                document.getElementById('capture-message').textContent = 'Choose a second .pcap or .pcapng file for comparison.';
+                document.getElementById('compare-capture-file').focus();
+                return;
+            }
+            if (file.size > 25 * 1024 * 1024) {
+                document.getElementById('capture-message').textContent = 'The comparison capture exceeds the 25 MB upload limit.';
+                return;
+            }
+            button.disabled = true;
+            output.classList.remove('hidden');
+            output.innerHTML = '<p class="text-sm text-slate-400">Analyzing the second capture for comparison…</p>';
+            try {
+                const form = new FormData(); form.append('file', file);
+                const second = await fetchJson(`${API_BASE}/api/v1/captures/analyze`, {method:'POST', body:form});
+                const firstCapture = latestCaptureAudit.capture || {}, secondCapture = second.capture || {};
+                const firstMl = latestCaptureAudit.ml_analysis || {}, secondMl = second.ml_analysis || {};
+                const rows = [
+                    ['Packets', Number(firstCapture.packet_count || 0), Number(secondCapture.packet_count || 0)],
+                    ['Flows', Number(firstCapture.flow_count || 0), Number(secondCapture.flow_count || 0)],
+                    ['Hosts', Number(firstCapture.host_count || 0), Number(secondCapture.host_count || 0)],
+                    ['Scored flows', Number(firstMl.scored_flows || 0), Number(secondMl.scored_flows || 0)],
+                    ['Flows at review threshold', Number(firstMl.flagged_flows || 0), Number(secondMl.flagged_flows || 0)],
+                    ['Header heuristic findings', (latestCaptureAudit.findings || []).length, (second.findings || []).length]
+                ];
+                const firstName = latestCaptureFileName || 'Baseline capture';
+                output.innerHTML = `<div class="mb-3"><h4 class="font-semibold text-slate-100">Capture comparison</h4><p class="mt-1 text-xs text-slate-400">Side-by-side summaries. Model threshold results are review signals and may be false positives.</p></div><div class="overflow-x-auto"><table class="w-full min-w-[560px] text-left text-xs"><thead class="text-slate-400"><tr><th class="py-2">Measure</th><th>${escapeHtml(firstName)}</th><th>${escapeHtml(file.name)}</th><th>Change</th></tr></thead><tbody class="text-slate-200">${rows.map(([label,a,b]) => `<tr class="border-t border-slate-700"><td class="py-2">${label}</td><td>${a.toLocaleString()}</td><td>${b.toLocaleString()}</td><td class="font-mono">${b-a > 0 ? '+' : ''}${(b-a).toLocaleString()}</td></tr>`).join('')}</tbody></table></div><p class="mt-3 text-xs text-slate-400">First: ${(latestCaptureAudit.protocols || []).map(x=>escapeHtml(x.name)).join(', ') || 'no protocol summary'} · Second: ${(second.protocols || []).map(x=>escapeHtml(x.name)).join(', ') || 'no protocol summary'}</p>`;
+                document.getElementById('capture-message').textContent = `Compared ${firstName} with ${file.name}. The second capture was analyzed in memory; the raw file was not retained.`;
+                await loadBackendState();
+            } catch (error) {
+                output.innerHTML = `<p class="text-sm text-rose-700">Comparison failed: ${escapeHtml(error.message)}. Check that the API is running and the capture is valid.</p>`;
+            } finally {
+                button.disabled = false;
+            }
+        }
+
+        function updateSliderVal(val) {
+            document.getElementById('slider-val').textContent = val;
+        }
+
+
+        function showAlert(message, type = 'info') {
+            const alert = document.getElementById('alert-box');
+            const styles = {
+                info: 'border-sky-400/30 bg-sky-400/10 text-sky-100',
+                error: 'border-rose-400/30 bg-rose-400/10 text-rose-100',
+                success: 'border-emerald-400/30 bg-emerald-400/10 text-emerald-100'
+            };
+            alert.className = `rounded-md border px-3 py-2 text-sm ${styles[type] || styles.info}`;
+            alert.textContent = message;
+            alert.classList.remove('hidden');
+        }
+
+        function hideAlert() {
+            document.getElementById('alert-box').classList.add('hidden');
+        }
+
+        function renderLogs() {
+            const tbody = document.getElementById('audit-table-body');
+            document.getElementById('log-count').textContent = logs.length;
+            syncDownloadState();
+
+            if (!logs.length) {
+                tbody.innerHTML = '<tr><td colspan="7" class="px-4 py-8 text-center text-sm text-slate-500">No audit records yet. Analyze a Wireshark capture to create the first record.</td></tr>';
+                return;
+            }
+
+            tbody.innerHTML = logs.slice().reverse().map((log) => {
+                const state = log.is_anomaly ? 'ANOMALY' : 'NORMAL';
+                const stateStyle = log.is_anomaly
+                    ? 'border-rose-400/30 bg-rose-400/10 text-rose-200'
+                    : 'border-emerald-400/30 bg-emerald-400/10 text-emerald-200';
+
+                return `
+                    <tr class="transition hover:bg-surface-850/70">
+                        <td class="px-4 py-3 font-mono text-slate-400">${formatTime(log.timestamp)}</td>
+                        <td class="px-4 py-3 font-mono font-semibold text-slate-100">${log.event_id || '--'}</td>
+                        <td class="px-4 py-3 font-mono">${log.metric_value ?? '--'}</td>
+                        <td class="px-4 py-3 font-mono">${log.risk_score ?? '--'}</td>
+                        <td class="px-4 py-3">
+                            <span class="rounded border px-2 py-0.5 font-mono text-[11px] font-semibold ${stateStyle}">${state}</span>
+                        </td>
+                        <td class="px-4 py-3 font-mono text-slate-300">${log.recommended_action || '--'}</td>
+                        <td class="px-4 py-3 font-mono text-sky-200">${log.sha256_hash || '--'}</td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        function updateTrafficChart(result) {
+            const timeline = result?.chart_timeline || result?.timeline || [];
+            const labelPrecision = Number(result?.capture?.chart_timeline_window_seconds || 10) < 1 ? 2 : 1;
+            trafficChart.data.labels = timeline.map(item => `${Number(item.start_offset_seconds || 0).toFixed(labelPrecision)}s`);
+            trafficChart.data.datasets[0].data = timeline.map(item => Number(item.packets || 0));
+            trafficChart.update();
+            const hasData = timeline.length > 0;
+            document.getElementById('traffic-chart-empty').classList.toggle('hidden', hasData);
+            document.getElementById('traffic-chart-state').textContent = hasData
+                ? `${Number(result.capture?.packet_count || 0).toLocaleString()} PACKETS · ${timeline.length} WINDOWS · ${Number(result.capture?.chart_timeline_window_seconds || result.capture?.timeline_window_seconds || 10)}s EACH`
+                : 'NO TIMELINE DATA';
+        }
+
+        function updateOverviewMetrics(result) {
+            const ml = result?.ml_analysis || {};
+            document.getElementById('metric1-display').textContent = formatPercent(result?.heuristic_risk_score);
+            document.getElementById('metric1-caption').textContent = result?.heuristic_label || 'Header-based triage';
+            document.getElementById('metric2-display').textContent = Number(ml.scored_flows || 0).toLocaleString();
+            document.getElementById('metric3-display').textContent = Number(ml.scored_flows || 0) ? formatPercent(ml.mean_attack_probability) : 'N/A';
+            document.getElementById('metric3-caption').textContent = Number(ml.scored_flows || 0) ? `Average across ${ml.scored_flows} scored flows` : 'No eligible flows; nothing to average';
+        }
+
+        function updateCaptureScoreChart(result) {
+            const ml=result?.ml_analysis||{};
+            const predictions=ml.top_predictions||[];
+            chart.data.labels=predictions.map(f=>`${f.source}:${f.source_port ?? '—'} → ${f.destination}:${f.destination_port ?? '—'}`);
+            chart.data.datasets[0].data=predictions.map(f=>Number(f.attack_probability));
+            chart.data.datasets[1].data=chart.data.labels.map(()=>Number(ml.threshold??0.5));
+            chart.update();
+            const scored=Number(ml.scored_flows||0);
+            const hasPoints=scored>0 && predictions.some(f=>Number.isFinite(Number(f.attack_probability)));
+            const emptyState=document.getElementById('chart-empty-state');
+            emptyState.textContent=scored>0
+                ? 'Flows were scored, but no flow scores were returned to plot.'
+                : 'No score line: this capture has no eligible inter-host flows. Its packet timeline and protocol summary are still available above. Capture traffic between different hosts to see model scores here.';
+            emptyState.classList.toggle('hidden',hasPoints);
+            document.getElementById('chart-state').textContent=scored>0
+                ? (hasPoints?`${scored} FLOWS SCORED`:`${scored} SCORED · NO PLOT DATA`)
+                : 'CAPTURE LOADED · NO SCORABLE FLOWS';
+            document.getElementById('flow-chart-note').textContent = !hasPoints
+                ? 'No eligible model scores are available for this capture. The packet timeline above can still be graphed.'
+                : predictions.length === 1
+                    ? 'This capture has one eligible flow, so the line chart shows one large score point and the threshold marker. More flows will create a connected line.'
+                    : 'Attack score per eligible flow; the dashed gold line marks the review threshold. Hover over a point for its exact value.';
+        }
+
+        function updateCaptureAssessment(result, fileName='') {
+            const state=document.getElementById('assessment-state');
+            const summary=document.getElementById('assessment-summary');
+            const steps=document.getElementById('assessment-steps');
+            const stepsTitle=document.getElementById('assessment-steps-title');
+            if (!result) {
+                state.textContent='WAITING FOR CAPTURE';
+                summary.textContent='Select a Wireshark capture above, then run the assessment to summarize protocols, check packet-header indicators, and score eligible flows.';
+                stepsTitle.textContent='Assessment steps';
+                steps.innerHTML='<li>Capture authorized traffic in Wireshark.</li><li>Save it as .pcap or .pcapng.</li><li>Select it above and run analysis.</li><li>Review model scores and findings.</li>';
+                return;
+            }
+            const ml=result.ml_analysis||{};
+            const scored=Number(ml.scored_flows||0);
+            if (!scored) {
+                state.textContent='ANALYZED · NO ELIGIBLE FLOWS';
+                summary.textContent=`${fileName ? `“${fileName}” was analyzed. ` : 'Capture analyzed. '}There were no inter-host flows to score, so Mean Model Score is N/A and the flow-score graph has no line to display. Packet, protocol, and heuristic summaries are still available.`;
+                stepsTitle.textContent='For a model-score graph';
+                steps.innerHTML='<li>Capture authorized traffic between different devices or hosts in Wireshark.</li><li>Save the capture as .pcap or .pcapng.</li><li>Analyze that capture to view its flow-score line.</li><li>Use the current capture for protocol and packet-timeline analysis.</li>';
+                return;
+            }
+            state.textContent=`ANALYZED · ${scored} FLOWS SCORED`;
+            summary.textContent=`${fileName ? `“${fileName}” was analyzed. ` : 'Capture analyzed. '}${scored} eligible inter-host flows were scored. Review the flow-score graph and inspect any flagged conversations in Wireshark.`;
+            stepsTitle.textContent='Review the capture';
+            steps.innerHTML='<li>Compare the flow scores with the review threshold.</li><li>Inspect flagged endpoints, ports, and timing in Wireshark.</li><li>Use packet and protocol summaries to add network context.</li>';
+        }
+
+        function updateChartFromLogs() {
+            if (latestCaptureAudit) {
+                updateCaptureScoreChart(latestCaptureAudit);
+                return;
+            }
+            chart.data.labels=[];
+            chart.data.datasets[0].data=[];
+            chart.data.datasets[1].data=[];
+            chart.update();
+            document.getElementById('chart-state').textContent='SELECT CAPTURE';
+            const emptyState=document.getElementById('chart-empty-state');
+            emptyState.textContent='Select and analyze a capture to see model flow scores here.';
+            emptyState.classList.remove('hidden');
+        }
+
+        function updateThresholdLine() {
+            const threshold = 0.5;
+            chart.data.datasets[1].data = chart.data.labels.map(() => threshold);
+            chart.update();
+        }
+
+        function updatePredictionSummary(entry) {
+            if (!entry) return;
+            document.getElementById('metric1-display').textContent = formatPercent(entry.risk_score);
+            document.getElementById('metric1-caption').textContent = entry.is_anomaly ? 'Header heuristic review signal' : 'No heuristic threshold crossed';
+            document.getElementById('metric2-display').textContent = entry.ml_scored_flows ?? '--';
+            document.getElementById('metric3-display').textContent = entry.ml_mean_probability == null ? 'N/A' : formatPercent(entry.ml_mean_probability);
+            document.getElementById('metric3-caption').textContent = entry.ml_mean_probability == null || Number(entry.ml_scored_flows||0)===0
+                ? 'No eligible flows; nothing to average'
+                : `Average across ${entry.ml_scored_flows} scored flows`;
+            const lastEvent=document.getElementById('last-evt'); if(lastEvent) lastEvent.textContent=entry.event_id||'--';
+            const lastHash=document.getElementById('last-hash'); if(lastHash) lastHash.textContent=entry.sha256_hash||'--';
+            const lastConfidence=document.getElementById('last-confidence'); if(lastConfidence) lastConfidence.textContent=formatPercent(entry.confidence);
+        }
+
+        function renderAIPrediction(result) {
+            const panel=document.getElementById('ai-prediction-panel');
+            const ml=result?.ml_analysis||{};
+            const state=document.getElementById('ai-prediction-state');
+            const title=document.getElementById('ai-prediction-title');
+            const summary=document.getElementById('ai-prediction-summary');
+            const patterns=document.getElementById('ai-prediction-patterns');
+            const actions=document.getElementById('ai-prediction-actions');
+            const scored=Number(ml.scored_flows||0);
+            const threshold=Number(ml.threshold ?? 0.5);
+            document.getElementById('prediction-scored-count').textContent=result ? scored.toLocaleString() : '—';
+            document.getElementById('prediction-flagged-count').textContent=result ? Number(ml.flagged_flows||0).toLocaleString() : '—';
+            document.getElementById('prediction-mean-score').textContent=result && scored ? formatPercent(ml.mean_attack_probability) : (result ? 'N/A' : '—');
+            document.getElementById('prediction-threshold').textContent=result ? formatPercent(threshold) : '—';
+            document.getElementById('prediction-capture-name').textContent=result ? (latestCaptureFileName || 'Analyzed capture') : 'No capture analyzed';
+            document.getElementById('prediction-source-note').textContent=result
+                ? `Showing the result for ${latestCaptureFileName || 'the latest capture'}. Analyze a new file in Captures to refresh it.`
+                : 'Analyze a capture in Captures; its prediction will appear here automatically.';
+            panel.classList.remove('hidden');
+            if (!result) {
+                state.textContent='WAITING FOR CAPTURE'; title.textContent='Select a capture first';
+                summary.textContent='Choose a .pcap or .pcapng file, then run the capture assessment.';
+                patterns.innerHTML='<li>No capture has been analyzed yet.</li>';
+                actions.innerHTML='<li>Select a Wireshark capture above and run analysis.</li>';
+            } else if (!ml.available || Number(ml.scored_flows||0)===0) {
+                state.className='inline-flex shrink-0 items-center rounded border border-slate-600 px-3 py-1 font-mono text-xs text-slate-300';
+                state.textContent='NO ELIGIBLE FLOWS'; title.textContent='Capture analyzed; ML scoring unavailable for these flows';
+                const reason=String(ml.classification||'No flows were eligible for scoring.').trim().replace(/[.!?]+$/,'');
+                summary.textContent=`${reason}. Packet and protocol summaries and heuristic checks still ran.`;
+                patterns.innerHTML=`<li>${Number(ml.excluded_flows||0)} loopback or same-address flows were excluded from model scoring.</li><li>Review the packet timeline, protocols, and header-based findings above.</li>`;
+                actions.innerHTML='<li>For a model demonstration, use a Wireshark capture with traffic between different hosts.</li><li>Keep the sample capture as a protocol-analysis example.</li>';
+            } else {
+                const flagged=Number(ml.flagged_flows||0);
+                const top=ml.top_predictions||[];
+                state.className=`inline-flex shrink-0 items-center rounded border ${flagged?'border-amber-400/30 bg-amber-400/10 text-amber-200':'border-emerald-400/30 bg-emerald-400/10 text-emerald-200'} px-3 py-1 font-mono text-xs`;
+                state.textContent=flagged?`${flagged} FLOW(S) TO REVIEW`:'NO FLOW OVER THRESHOLD';
+                title.textContent=flagged?'Model flagged flows for review':'No flow exceeded the review threshold';
+                summary.textContent=`The trained classifier scored ${scored} eligible inter-host flows. ${flagged} met or exceeded the ${(Number(ml.threshold||0.5)*100).toFixed(0)}% benchmark threshold. These are review signals, not confirmed attacks.`;
+                patterns.innerHTML=top.length?top.slice(0,3).map(flow=>`<li><span class="font-mono text-slate-100">${escapeHtml(flow.source)}:${escapeHtml(flow.source_port)} → ${escapeHtml(flow.destination)}:${escapeHtml(flow.destination_port)}</span> · ${(Number(flow.attack_probability)*100).toFixed(1)}% model score</li>`).join(''):'<li>No individual flow scores were returned.</li>';
+                actions.innerHTML='<li>Open flagged conversations in Wireshark and inspect TCP flags, endpoints, ports, and timing.</li><li>Compare indicators with expected activity for this network.</li><li>Record false positives and misses when you validate a labeled lab capture.</li>';
+            }
+            if (window.lucide) window.lucide.createIcons();
+            return panel;
+        }
+
+        function runAIPrediction() {
+            showView('captures');
+            if (!latestCaptureAudit) {
+                document.getElementById('capture-message').textContent = 'Analyze a capture once here; the AI Prediction page will show that result automatically.';
+                document.getElementById('capture-file').focus();
+            }
+        }
+
+        async function fetchJson(url, options) {
+            const response = await fetch(url, options);
+            if (!response.ok) {
+                throw new Error(`Request failed with status ${response.status}`);
+            }
+            return response.json();
+        }
+
+        async function loadBackendState() {
+            setStatus('checking');
+            try {
+                const [health, audit, model] = await Promise.all([
+                    fetchJson(`${API_BASE}/`),
+                    fetchJson(`${API_BASE}/api/v1/audit/logs`),
+                    fetchJson(`${API_BASE}/api/v1/model/status`)
+                ]);
+
+                setStatus('online');
+                const modelTag=document.getElementById('capture-model-state');
+                modelTag.textContent=model.available ? `MODEL READY · F1 ${Math.round((model.metrics?.f1_attack||0)*100)}%` : 'MODEL UNAVAILABLE';
+                document.getElementById('service-version').textContent = health.version || 'FastAPI';
+                document.getElementById('service-health').textContent = health.status || 'OPERATIONAL';
+                document.getElementById('integrity-display').textContent = health.status || '--';
+
+                logs = Array.isArray(audit.records) ? audit.records : [];
+                renderLogs();
+                updateChartFromLogs();
+                updatePredictionSummary(logs[logs.length - 1]);
+                hideAlert();
+            } catch (error) {
+                setStatus('offline');
+                document.getElementById('service-health').textContent = 'Offline';
+                document.getElementById('integrity-display').textContent = 'OFFLINE';
+                showAlert('Backend is not reachable at http://127.0.0.1:8000. Run python app.py from the project folder, then refresh this page.', 'error');
+            }
+        }
+
+        function exportData() {
+            if (!logs.length) return;
+            const dataStr = 'data:text/json;charset=utf-8,' + encodeURIComponent(JSON.stringify(logs, null, 2));
+            const downloadAnchor = document.createElement('a');
+            downloadAnchor.setAttribute('href', dataStr);
+            downloadAnchor.setAttribute('download', 'PacketScope_audit_log.json');
+            document.body.appendChild(downloadAnchor);
+            downloadAnchor.click();
+            downloadAnchor.remove();
+            document.getElementById('downloads-status').textContent = 'Audit history downloaded.';
+        }
+
+
+        let captureBusy = false;
+        async function runCaptureAssessment(options = {}) {
+            const file=document.getElementById('capture-file').files[0];
+            const message=document.getElementById('capture-message');
+            if (!file) {
+                showView('captures');
+                message.textContent='Choose a Wireshark .pcap or .pcapng file above before running the assessment.';
+                document.getElementById('capture-file').focus();
+                document.getElementById('capture-heading').scrollIntoView({behavior:'smooth',block:'center'});
+                return null;
+            }
+            if (captureBusy || liveCaptureBusy) {
+                message.textContent='An assessment is already running. Please wait for it to finish.';
+                return null;
+            }
+            const buttons=[...document.querySelectorAll('[data-capture-run]')];
+            const savedMarkup=buttons.map(button=>button.innerHTML);
+            buttons.forEach(button=>{button.disabled=true;button.classList.add('opacity-60','cursor-wait');button.setAttribute('aria-busy','true');});
+            try {
+                const result=await analyzeCapture();
+                if(result && options.showPrediction) renderAIPrediction(result);
+                if(result) document.getElementById('capture-output').scrollIntoView({behavior:'smooth',block:'start'});
+                return result;
+            } finally {
+                buttons.forEach((button,index)=>{button.disabled=false;button.classList.remove('opacity-60','cursor-wait');button.removeAttribute('aria-busy');button.innerHTML=savedMarkup[index];});
+                if(window.lucide) window.lucide.createIcons();
+            }
+        }
+
+        async function analyzeCapture(fileOverride = null) {
+            const file = fileOverride || document.getElementById('capture-file').files[0];
+            const message = document.getElementById('capture-message');
+            const button = document.getElementById('capture-analyze');
+            if (!file) { message.textContent = 'Choose a Wireshark .pcap or .pcapng file first.'; return null; }
+            if (file.size > 25 * 1024 * 1024) { message.textContent = 'Capture exceeds the 25 MB upload limit.'; return null; }
+            if(captureBusy || liveCaptureBusy) return null;
+            captureBusy=true;
+            button.disabled = true; message.textContent = 'Analyzing packet headers and network flows…';
+            try {
+                const form = new FormData(); form.append('file', file);
+                const result = await fetchJson(`${API_BASE}/api/v1/captures/analyze`, { method: 'POST', body: form });
+                return await renderCaptureResult(result, file.name);
+            } catch (error) { message.textContent = `Capture analysis failed: ${error.message}. Check that the API is running at 127.0.0.1:8000.`; return null; }
+            finally { button.disabled = false; captureBusy=false; }
+        }
+
+        async function renderCaptureResult(result, fileName) {
+            latestCaptureAudit = result;
+            latestCaptureFileName = fileName;
+            updateTrafficChart(result);
+            updateOverviewMetrics(result);
+            document.getElementById('compare-capture-button').disabled = false;
+            document.getElementById('capture-comparison').classList.add('hidden');
+            document.getElementById('capture-comparison').innerHTML = '';
+            const c = result.capture || {}, ml = result.ml_analysis || {};
+            document.getElementById('capture-output').classList.remove('hidden');
+            document.getElementById('cap-packets').textContent = Number(c.packet_count||0).toLocaleString();
+            document.getElementById('cap-flows').textContent = Number(c.flow_count||0).toLocaleString();
+            document.getElementById('cap-hosts').textContent = Number(c.host_count||0).toLocaleString();
+            document.getElementById('cap-duration').textContent = `${c.duration_seconds||0}s`;
+            document.getElementById('cap-risk').textContent = Number(ml.scored_flows||0) ? `${ml.flagged_flows||0} / ${ml.scored_flows} scored` : 'Not scored';
+            const pct = value => value == null ? '—' : `${(Number(value)*100).toFixed(1)}%`;
+            const modelMeta = await fetchJson(`${API_BASE}/api/v1/model/status`);
+            const metrics = modelMeta.metrics || {};
+            document.getElementById('cap-model-name').textContent = `${modelMeta.model_name||'Flow classifier'} · v${modelMeta.model_version||'—'}`;
+            document.getElementById('eval-accuracy').textContent = pct(metrics.accuracy);
+            document.getElementById('eval-precision').textContent = pct(metrics.precision_attack);
+            document.getElementById('eval-recall').textContent = pct(metrics.recall_attack);
+            document.getElementById('eval-f1').textContent = pct(metrics.f1_attack);
+            document.getElementById('eval-fpr').textContent = pct(metrics.false_positive_rate);
+            document.getElementById('eval-threshold').textContent = ml.threshold == null ? '—' : pct(ml.threshold);
+            document.getElementById('cap-model-note').textContent = `Trained on ${Number(modelMeta.training_rows||0).toLocaleString()} flows; evaluated on a separate ${Number(modelMeta.testing_rows||0).toLocaleString()}-flow test set. False-positive rate: ${pct(metrics.false_positive_rate)}. Treat flow alerts as leads to inspect in Wireshark.`;
+            const timeline = result.chart_timeline || result.timeline || [];
+            const maxPackets = Math.max(1,...timeline.map(item=>item.packets||0));
+            document.getElementById('cap-timeline').innerHTML = timeline.map(item=>`<div title="${item.start_offset_seconds}s · ${item.packets} packets · ${item.packets_per_second} packets/s" class="group relative flex-1 rounded-t bg-sky-400/80 hover:bg-emerald-300" style="height:${Math.max(4,(item.packets/maxPackets)*100)}%"><span class="absolute -top-5 left-1/2 hidden -translate-x-1/2 whitespace-nowrap text-[9px] text-slate-300 group-hover:block">${item.packets}</span></div>`).join('') || '<span class="self-center px-3 text-xs text-slate-500">No timeline data</span>';
+            document.getElementById('cap-timeline-labels').innerHTML = timeline.length ? `<span>0s</span><span>${timeline[Math.floor(timeline.length/2)].start_offset_seconds}s</span><span>${c.duration_seconds||0}s</span>` : '';
+            const protocols = result.protocols || [];
+            document.getElementById('cap-protocols').innerHTML = protocols.map(item=>`<div><div class="mb-1 flex justify-between text-xs"><span>${escapeHtml(item.name)}</span><span class="font-mono text-slate-300">${item.packets} · ${Math.round(item.packets/Math.max(1,c.packet_count)*100)}%</span></div><div class="h-2 overflow-hidden rounded-full bg-slate-700"><div class="h-full rounded-full bg-emerald-300" style="width:${Math.max(2,item.packets/Math.max(1,c.packet_count)*100)}%"></div></div></div>`).join('') || '<span class="text-slate-400">No protocol data</span>';
+            renderFindings(result.findings || []);
+            document.getElementById('cap-ml-note').textContent = `${ml.classification||'Model ready'} · ${ml.excluded_flows||0} loopback/self flows excluded from model scoring.`;
+            updateCaptureScoreChart(result);
+            updateCaptureAssessment(result,fileName);
+            renderTopFlows();
+            renderAIPrediction(result);
+            document.getElementById('capture-export').disabled = false;
+            syncDownloadState();
+            await loadBackendState();
+            const live = result.capture_source?.mode === 'local_adapter';
+            document.getElementById('capture-message').textContent = live
+                ? `${fileName}: analyzed ${c.packet_count||0} packets from the local adapter. The capture stayed in memory; only packet headers were retained for analysis.`
+                : `${fileName}: analyzed ${c.packet_count||0} packets. The raw capture was not saved by the API.`;
+            return result;
+        }
+        function exportCaptureAudit() {
+            if (!latestCaptureAudit) return;
+            const blob = new Blob([JSON.stringify(latestCaptureAudit,null,2)],{type:'application/json'});
+            const link = document.createElement('a'); link.href=URL.createObjectURL(blob); link.download='PacketScope_capture_audit.json'; link.click(); setTimeout(()=>URL.revokeObjectURL(link.href),1000);
+            document.getElementById('downloads-status').textContent = 'Latest capture analysis downloaded.';
+        }
+        loadBackendState();
+        loadLiveInterfaces();
+    </script>
+</body>
+</html>

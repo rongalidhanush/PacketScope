@@ -1,0 +1,8 @@
+.venv/
+venv/
+__pycache__/
+.pytest_cache/
+data/benchmark/*.csv
+data/benchmark/*.zip
+demo/captures/demo1.pcapng
+/CN_Demo_LAN.pkt
