@@ -68,7 +68,7 @@ flowchart LR
     F --> G
 ```
 
-The browser dashboard is served locally. The FastAPI service parses uploaded capture bytes in memory and does not save the original PCAP. PacketScope does not inspect application payloads or decrypt traffic. Audit records are also held in memory and clear when the API restarts.
+The dashboard for the browser is supplied locally. The original PCAP is not saved by the FastAPI service; instead, it parses uploaded capture bytes in memory. PacketScope does not decrypt communications or examine application payloads. Additionally, audit records are stored in memory and become clear upon API restarts.
 
 ### Local live capture notes
 
